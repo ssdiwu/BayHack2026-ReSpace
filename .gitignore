@@ -1,0 +1,10 @@
+.DS_Store
+.env*
+node_modules/
+.openai/
+*.log
+*.tar
+*.heic
+*.mov
+*.mp4
+*.glb
