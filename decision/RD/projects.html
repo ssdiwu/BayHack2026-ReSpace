@@ -20,6 +20,7 @@
  <main>
   <section id="teaStage" aria-label="茶器巡展三维场景">
    <canvas id="teaSpace" aria-label="三维器物、展台与客流"></canvas>
+   <aside class="contextRail" aria-label="场地上下文"><small>当前项目</small><strong>山月集茶器巡展</strong><span>工艺器物 / 现场试摆</span><div><b>四面开放</b><b>1,000</b></div><p>主品　随当前原案<br>目标　可视机会<br>来源　本地规则仿真</p></aside>
    <div class="camera"><button data-tea-view="hall">全场</button><button data-tea-view="detail">器物</button><button data-tea-view="eye">眼位</button></div>
    <div class="layers"><button id="teaQuality" aria-pressed="false">电影模式</button><button id="teaZone">可视区</button><button id="teaHeat">客流热力</button></div>
    <div class="caption"><div><strong id="teaTitle"></strong><span id="teaNote"></span></div><button id="teaHold" hidden>按住看原案</button></div>
@@ -32,7 +33,7 @@
 <div id="blankApp" class="preparing">
  <header><button class="brand" id="blankBack">‹ 项目</button><div class="project" id="blankProjectLabel">新建空白场地 <span>/</span> 用户自建项目</div><nav><button id="blankSave">保存原案</button><button id="blankLoad">读取原案</button><button id="blankReset">清空</button></nav></header>
  <main>
-  <section id="blankStage"><canvas id="blankSpace" aria-label="自建项目三维场景"></canvas><div class="camera"><button data-blank-view="plan">全场</button><button data-blank-view="detail">主品</button></div><div class="layers"><button id="blankQuality" aria-pressed="false">电影模式</button></div><div class="caption"><div><strong id="blankTitle">还没有场地</strong><span id="blankNote"></span></div></div><div class="transport blankTransport"><button id="blankPlay">播放</button><input type="range" id="blankTime" min="0" max="60" step=".1" value="0" aria-label="展示策略时间轴"><output id="blankClock">0.0 s</output><span id="blankTimelineNote">展示策略时间</span></div></section>
+ <section id="blankStage"><canvas id="blankSpace" aria-label="自建项目三维场景"></canvas><aside id="blankContext" class="contextRail" aria-label="场地上下文"><small>当前项目</small><strong>用户自建项目</strong><span>从空白场地开始</span><div><b>10 × 7 m</b><b>4 面开放</b></div><div><b>0</b><b>物料</b></div><p>主品　未选择<br>目标　未设置<br>来源　用户输入</p></aside><div class="camera"><button data-blank-view="plan">全场</button><button data-blank-view="detail">主品</button></div><div class="layers"><button id="blankQuality" aria-pressed="false">电影模式</button></div><div class="caption"><div><strong id="blankTitle">还没有场地</strong><span id="blankNote"></span></div></div><div class="transport blankTransport"><button id="blankPlay">播放</button><input type="range" id="blankTime" min="0" max="60" step=".1" value="0" aria-label="展示策略时间轴"><output id="blankClock">0.0 s</output><span id="blankTimelineNote">展示策略时间</span></div></section>
   <aside><div id="blankPanel"></div><p id="blankMessage" role="status"></p></aside>
  </main>
  <dialog id="blankDialog" aria-labelledby="blankHeading"><div class="bar"><h2 id="blankHeading"></h2><button id="blankClose">关闭</button></div><div id="blankBody"></div></dialog>
