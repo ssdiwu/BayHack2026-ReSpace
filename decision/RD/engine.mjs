@@ -16,8 +16,8 @@ export const start=[0,4,2]
 export const defaults={wall:-1,inflow:[40,20,15,25],pattern:0,preference:0,partition:false,mix:weight[0],origin:0,
  angles:originalAngles,threshold:5,goal:0,cap:0,limit:0,locks:[true,true,true],turnOnly:true}
 export const example={...defaults,angles:trialAngles}
-export const demandKey=env=>JSON.stringify([env.wall,env.inflow,env.pattern,env.mix,env.partition])
-export const scenarioKey=env=>demandKey(env)+'/'+env.preference+'/'+env.angles.join('.')+'/'+env.threshold+'/'+Number(!!env.parallel)+'/'+JSON.stringify(env.placement)
+export const demandKey=env=>JSON.stringify([env.wall,env.inflow,env.pattern,env.mix,env.partition,env.fixtures])
+export const scenarioKey=env=>demandKey(env)+'/'+env.preference+'/'+env.angles.join('.')+'/'+env.threshold+'/'+Number(!!env.parallel)+'/'+JSON.stringify([env.placement,env.stationSize])
 export function validate(env){
  const numbers=(values,count,max)=>Array.isArray(values)&&values.length===count&&values.every(num=>Number.isInteger(num)&&num>=0&&num<=max)
  if(!env||![-1,0,1,2,3].includes(env.wall)||![0,1,2,3].includes(env.pattern)||![0,1].includes(env.preference)||typeof env.partition!=='boolean')throw Error('请检查开放面、去向或路径偏好。')
@@ -26,10 +26,15 @@ export function validate(env){
  if(!numbers(env.mix,3,100)||env.mix.reduce((sum,num)=>sum+num,0)!==100)throw Error('三类客群需为 0 至 100 的整数，合计 100%。')
  if(!Array.isArray(env.angles)||env.angles.length!==3||!env.angles.every(validAngle))throw Error('屏幕相对底座的水平角度限于 ±15°。')
  if(!Number.isInteger(env.threshold)||env.threshold<1||env.threshold>20)throw Error('观察阈值须为 1 至 20 秒整数。')
- if(env.placement)validateTables(env.placement,fixtures(env))
+ if(env.stationSize&&(!env.placement||!Array.isArray(env.stationSize)||env.stationSize.length!==3||!env.stationSize.every(item=>Array.isArray(item)&&item.length===2&&item.every(value=>Number.isFinite(value)&&value>0))))throw Error('展示台尺寸须为三组正数宽深。')
+ if(env.placement)validateTables(env.placement,fixtures(env),env.stationSize)
 }
 export const service=env=>[[24,3],[45,15],[24,30],[3,15]][env.wall]||[31,15]
 export function fixtures(env){
+ if(env?.fixtures){
+  if(!Array.isArray(env.fixtures)||env.fixtures.length>28||!env.fixtures.every(item=>Array.isArray(item)&&item.length===4&&item.every(Number.isFinite)))throw Error('固定陈列件格式无效。')
+  return env.fixtures
+ }
  const boxes=[[8,1,3,2],[47,12,2,3],[33,31,3,2],[1,24,2,3]]
  if(env.partition)boxes.push([17,16,.6,32])
  return boxes
@@ -44,7 +49,7 @@ const graph=Array.from({length:total},(_,i)=>{
 })
 function occupancy(env,layout=[]){
  const blocked=new Uint8Array(total)
- const boxes=fixtures(env).concat(layout.map(slot=>[...stationAt(env,slot),...dimensions(env.placement?.[slot].turn??0).map(value=>value*4)]))
+ const boxes=fixtures(env).concat(layout.map(slot=>[...stationAt(env,slot),...(env.stationSize?.[slot]??dimensions(env.placement?.[slot].turn??0)).map(value=>value*4)]))
  for(const [cx,cz,width,depth] of boxes){
   for(let row=1;row<rows-1;row++)for(let col=1;col<cols-1;col++)
    if(Math.abs(cx-col)<width/2+1.2&&Math.abs(cz-row)<depth/2+1.2)blocked[idx(col,row)]=1
@@ -315,16 +320,12 @@ function record(stats,guest,trip){
   else{stats.reach[index]++;stats.groups[index][guest.type]++}
  })
 }
-export function simulate(layout,env=defaults,detail=false,batch=cohort(env)){
+export function routesFor(layout,env,batch=cohort(env)){
  validate(env)
  if(!valid(layout)||env.parallel&&layout.some(slot=>slot>2)||batch.id!==demandKey(env)||batch.trips.length!==sampleSize)throw Error('布局或配对访次不匹配。')
- const id=key(layout)+'/'+scenarioKey(env)
- if(!detail&&memo.has(id))return memo.get(id)
- const router=gpath(layout,env),field=exposure(layout,env),all=counts(),bySide=sides.map(counts),heat=new Uint16Array(total),trips=[]
- const dwellHeat=new Float32Array(total),sideDwell=detail?sides.map(()=>new Float32Array(total)):null
- const sideHeat=detail?sides.map(()=>new Uint16Array(total)):null
+ const router=gpath(layout,env)
  const checkpoint=idx(...service(env))
- for(const guest of batch.trips){
+ return function routeGuest(guest){
   let via=guest.type===1?checkpoint:null
   if(guest.type===2){
    const station=layout[guest.target]
@@ -338,7 +339,18 @@ export function simulate(layout,env=defaults,detail=false,batch=cohort(env)){
    const targetZ=approach(south,-guest.off*Math.sin(angle),Math.cos(angle))
    via=targetX>=1&&targetX<=47&&targetZ>=1&&targetZ<=31?idx(targetX,targetZ):-1
   }
-  const route=via===-1?'找款点越出可通行区':router({...guest,via})
+  return {via,route:via===-1?'找款点越出可通行区':router({...guest,via})}
+ }
+}
+export function simulate(layout,env=defaults,detail=false,batch=cohort(env)){
+ const routeGuest=routesFor(layout,env,batch)
+ const id=key(layout)+'/'+scenarioKey(env)
+ if(!detail&&memo.has(id))return memo.get(id)
+ const field=exposure(layout,env),all=counts(),bySide=sides.map(counts),heat=new Uint16Array(total),trips=[]
+ const dwellHeat=new Float32Array(total),sideDwell=detail?sides.map(()=>new Float32Array(total)):null
+ const sideHeat=detail?sides.map(()=>new Uint16Array(total)):null
+ for(const guest of batch.trips){
+  const {via,route}=routeGuest(guest)
   const trip=typeof route==='string'?{error:route,path:[],mask:0,meters:0,seconds:0,visible:0,stops:[]}:behavior(guest,route,field,env,detail)
   record(all,guest,trip)
   record(bySide[guest.from],guest,trip)

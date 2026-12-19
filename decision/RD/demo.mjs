@@ -7,6 +7,7 @@ import {signed} from './decision.mjs'
 import {openEditor} from './editor.mjs'
 import {tablesFor} from './placement.mjs'
 import {installAssistant} from './assistant-ui.mjs'
+import {installProjects,saveProject,loadProject} from './projects.mjs'
 
 const get=id=>document.getElementById(id)
 const text=(id,value)=>get(id).textContent=value
@@ -48,13 +49,13 @@ function sync(){
  get('legend').hidden=!state.heat&&!state.cones
  text('legend',[state.heat?'橙色 · 累计经过':null,state.cones?'青色 · 正面　琥珀 · 背环方向':null].filter(Boolean).join('　'))
  const locked=!!replay||mode==='running'||!!editor
- for(const node of document.querySelectorAll('#stage button:not(#skip), #time, #conditions, #records, #place, #assistant'))node.disabled=locked
+ for(const node of document.querySelectorAll('#stage button:not(#skip), #time, #conditions, #records, #place, #assistant, #rdBack'))node.disabled=locked
  get('skip').hidden=!replay
  holdButton.hidden=locked||!entry||!state.index
  toggle(state.playing)
 }
 function draw(now=performance.now()){
- if(!studio)return
+ if(!studio||get('rdApp').hidden)return
  if(editor){editor.render();return}
  const index=current(),plan=entry?.round.plans[index]
  const drive=plan?.drive??fixed
@@ -355,8 +356,20 @@ panel.onclick=event=>{
  }else if(command==='export')download()
 }
 get('records').onclick=()=>showInfo('本次打开期间的试排记录',
- history.length?history.map((item,index)=>`<button data-history="${index}" class="record">${item.id}　${item.ranking.metric}　${choice(item.ranking.best)}　${item.invalid?'已失效 · 仅查看':item.confirmed?'已确认':item.withdrawn?'已撤回':'待确认'}</button>`).reverse().join(''):'<p>还没有试排。点「试排三种方案」开始。</p>')
+ '<div class="acts"><button id="saveRD">保存当前条件</button><button id="loadRD">读取并重算</button></div><p id="rdStorage" role="status"></p>'+
+ (history.length?history.map((item,index)=>`<button data-history="${index}" class="record">${item.id}　${item.ranking.metric}　${choice(item.ranking.best)}　${item.invalid?'已失效 · 仅查看':item.confirmed?'已确认':item.withdrawn?'已撤回':'待确认'}</button>`).reverse().join(''):'<p>还没有试排。点「试排三种方案」开始。</p>'))
 get('infoContent').onclick=event=>{
+ if(event.target.id==='saveRD')return text('rdStorage',saveProject('rd',{...config,goal:stagedGoal}))
+ if(event.target.id==='loadRD'){
+  try{
+   const saved=loadProject('rd')
+   const next=Object.fromEntries([...Object.keys(projectDefaults),'placement','focusTable'].map(key=>[key,saved[key]]))
+   if(next.focusTable!==undefined&&![0,1,2].includes(next.focusTable))throw Error('保存的展台编号无效。')
+   projectData(next)
+   stagedGoal=next.goal;run(next);get('info').close()
+  }catch(error){text('rdStorage',error.message)}
+  return
+ }
  const node=event.target.closest('[data-history]')
  if(!node)return
  const previous=history[Number(node.dataset.history)]
@@ -414,7 +427,7 @@ try{
   stagedGoal=1
   run(next,study)
  }})
- new ResizeObserver(()=>{studio.setSize();draw()}).observe(get('stage'))
+ new ResizeObserver(()=>{if(!get('rdApp').hidden){studio.setSize();draw()}}).observe(get('stage'))
  showPanel();sync();draw()
  requestAnimationFrame(tick)
 }catch(error){
@@ -423,3 +436,15 @@ try{
  showPanel()
  tell(error.message)
 }
+let resumePlayback=false
+installProjects({
+ cover(){studio.draw(data,{...state,view:'product'},fixed)},
+ visible(active){
+  if(!active){
+   if(state.playing)resumePlayback=true
+   toggle(false)
+  }else{
+   studio?.setSize();toggle(resumePlayback);resumePlayback=false;draw()
+  }
+ }
+})

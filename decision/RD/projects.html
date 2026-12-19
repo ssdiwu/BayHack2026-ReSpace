@@ -1,0 +1,29 @@
+<section id="hub">
+ <header><div class="brand">ReSpace 易场</div><div class="project">AI 商业空间体验仿真与陈列决策平台</div><nav>本机工作区</nav></header>
+ <div class="hubBody">
+  <div class="label">选择项目 / 示例</div>
+  <h1>在进场前，先试一遍。</h1>
+  <p>让 AI 在虚拟空间里反复试错，帮你在现实世界里少走弯路。</p>
+  <div class="projects">
+   <button id="openRD"><img id="rdCover" alt=""><span>01　消费电子　/　开发者体验区</span><strong>明基 RD 系列　↗</strong><small>同一批访客，固定展示和转台哪种更合适？</small></button>
+   <button id="openTea"><img id="teaCover" alt=""><span>02　工艺器物　/　茶器巡展</span><strong>山月集　↗</strong><small>隔屏挡住了视线。展台需要再高一点吗？</small></button>
+  </div>
+  <p>选展示重点，比较摆位与可视机会，确认后交付现场试摆单。两个项目分别保留本页进度。</p>
+  <p class="muted">本地规则仿真 · 仅明基选址支持可选的本机 Pi 助手 · 无真人采集</p>
+ </div>
+</section>
+<div id="teaApp" class="preparing">
+ <header><button class="brand" id="teaBack">‹ 项目</button><div class="project">山月集 <span>/</span> 茶器巡展</div>
+ <nav><button id="teaEdit">展品与场地</button><button id="teaMap">移动测距</button><button id="teaReset">复位</button></nav></header>
+ <main>
+  <section id="teaStage" aria-label="茶器巡展三维场景">
+   <canvas id="teaSpace" aria-label="三维器物、展台与客流"></canvas>
+   <div class="camera"><button data-tea-view="hall">全场</button><button data-tea-view="detail">器物</button><button data-tea-view="eye">眼位</button></div>
+   <div class="layers"><button id="teaZone">可视区</button><button id="teaHeat">客流热力</button></div>
+   <div class="caption"><div><strong id="teaTitle"></strong><span id="teaNote"></span></div><button id="teaHold" hidden>按住看原案</button></div>
+   <div class="transport"><button id="teaPlay">暂停</button><input type="range" min="0" step=".01" id="teaTime" aria-label="全场时钟，含末位访客离场"><output id="teaClock"></output><button id="teaNext">换一位</button></div>
+  </section>
+  <aside><div id="teaPanel"></div><p id="teaMessage" role="status"></p></aside>
+ </main>
+ <dialog id="teaDialog" aria-labelledby="teaHeading"><div class="bar"><h2 id="teaHeading"></h2><button id="teaClose">关闭</button></div><div id="teaBody"></div></dialog>
+</div>

@@ -8,7 +8,7 @@ if(process.argv[2]==='app'){
  const read=name=>readFileSync('RD/'+name,'utf8')
  const demo=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; base-uri 'none'">
- <title>ReSpace 易场｜AI 商业空间体验仿真与陈列决策平台</title><style>${read('demo.css')}</style><body>${read('demo.html')}
+ <title>ReSpace 易场｜AI 商业空间体验仿真与陈列决策平台</title><style>${read('demo.css')}\n${read('projects.css')}</style><body><div id="rdApp" class="preparing">${read('demo.html')}</div>${read('projects.html')}
  <script type="text/plain" id="solver">${await bundle('RD/solver.mjs','iife')}</script><script type="module">${await bundle('RD/demo.mjs')}</script></body></html>`
  writeFileSync('dist/易场-完整演示.html',demo)
  for(const turn of [false,true]){
