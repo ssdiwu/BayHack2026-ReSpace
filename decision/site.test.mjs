@@ -160,6 +160,14 @@ test('往复展示进入时间采样并与固定对照比较',()=>{
  assert.ok(result.rows.some(row=>row.metrics.counts['pot-a'].continuous>=0))
  assert.ok(result.rows.every(row=>row.metrics.counts['pot-a'].hits.length===1000))
 })
+test('空白项目的单向旋转进入统一时间轴和真实可视计算',()=>{
+ const site=blindSite()
+ site.items[1].presentation={mode:'turn',direction:1,initial:0,period:20}
+ const result=studySite(site)
+ assert.ok(result.rows[0].metrics.counts['pot-a'].continuous>=0)
+ assert.equal(result.rows[0].metrics.counts['pot-a'].hits.length,1000)
+ assert.ok(result.rows.some(row=>row.label.includes('蓝壶 朝东')))
+})
 test('升降展示使用父级台高计算时间化可视机会',()=>{
  const site=blindSite()
  site.items[1].mode='lift'

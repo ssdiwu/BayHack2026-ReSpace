@@ -20,7 +20,7 @@ export const library=[
  ['cabinet','自定义展柜',1.2,.6,1.1],
  ['light','轨道灯',.18,.18,2.4]
 ]
-export const strategies={fixed:'固定',turn:'比较四个朝向',level:'比较台高',pingpong:presentationModes.pingpong,lift:presentationModes.lift,light:presentationModes.light}
+export const strategies={fixed:'固定',turn:'单向旋转 / 四向对照',level:'比较台高',pingpong:presentationModes.pingpong,lift:presentationModes.lift,light:presentationModes.light}
 export const supportKinds=new Set(['table','tile-wall','tile-island','selection-desk','meeting-table'])
 export const fixtureKinds=new Set(['barrier','light',...supportKinds])
 export const faces=['正面','右面','背面','左面']
@@ -229,6 +229,10 @@ function observer(site,product){
 function dynamicSite(site,product,time){
  const strategy=presentationOf(product)
  if(strategy.mode==='fixed'||strategy.mode==='light')return site
+ if(strategy.mode==='turn'){
+  const next={...product,turn:angleAt(strategy,time)}
+  return {...site,items:site.items.map(item=>item.id===product.id?next:item)}
+ }
  if(strategy.mode==='pingpong'){
   const next={...product,turn:Math.round(angleAt(strategy,time)/90)*90%360}
   return {...site,items:site.items.map(item=>item.id===product.id?next:item)}
@@ -246,7 +250,7 @@ function observerAt(site,product,time){
 function evaluate(site,grid,batch,routes){
  const counts={},products=productsOf(site),seen=new Uint16Array(batch.length)
  for(const item of products){
-  const dynamic=presentationOf(item),timeDriven=['pingpong','lift','light'].includes(dynamic.mode)
+  const dynamic=presentationOf(item),timeDriven=['turn','pingpong','lift','light'].includes(dynamic.mode)
   const observe=observer(site,item)
   const field=Uint8Array.from(grid.positions,position=>Number(observe(position)==='可视'))
   const hits=new Int32Array(batch.length).fill(-1),bySide=[0,0,0,0]
