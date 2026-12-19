@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {projectDefaults,projectData,runRound,rankRound,directionRows} from './RD/planner.mjs'
+import {projectDefaults,projectData,runRound,rankRound,directionRows,counterexample,confirmRound} from './RD/planner.mjs'
 import {documentFor} from './RD/handoff.mjs'
+import {sample} from './RD/rotation.mjs'
+import {poseAt} from './RD/engine.mjs'
 
 const round=runRound(projectDefaults)
 test('同场三案按目标重排，拒绝不满足的候选',()=>{
@@ -20,6 +22,32 @@ test('确认和撤回有独立文案，交接单保持原案和静态口径',()=
  for(const token of ['RD-test','确认试摆','试摆顺时针','近主桌 433','独立参照','待补','原装支架'])assert.ok(delivery.includes(token))
  const withdrawn=documentFor({...entry,confirmed:false,withdrawn:true})
  assert.ok(withdrawn.includes('已撤回')&&withdrawn.includes('请勿执行'))
+})
+test('撤回再确认生成新编号，其他轮次的确认同时失效',()=>{
+ const draft={round,ranking:rankRound(round,1),id:'D'}
+ const history=[draft]
+ const first=confirmRound(history,draft,'1')
+ first.confirmed=false
+ first.withdrawn=true
+ assert.throws(()=>confirmRound(history,first,'1'))
+ const next=confirmRound(history,first,'2')
+ assert.notEqual(documentFor(next),documentFor(first))
+ const other=confirmRound(history,{...draft,ranking:rankRound(round,0)},'3')
+ assert.deepEqual(history.filter(item=>item.confirmed),[other])
+ assert.equal(next.replacedBy,'3')
+ assert.equal(other.previous,'2')
+ assert.ok(first.withdrawn&&next.withdrawn)
+})
+test('双面损失定位到失去的正面区间，A 与 B 处于同一位置',()=>{
+ const ranking=rankRound(round)
+ const found=counterexample(round,ranking,'losses')
+ const trip=projectData(projectDefaults).trips[found.index]
+ assert.equal(trip.id,137)
+ assert.equal(found.metric,'front')
+ const pose=poseAt(trip,found.time)
+ const data=projectData(projectDefaults)
+ const flags=round.plans.slice(0,2).map(plan=>sample(data,plan.drive,trip.arrival+found.time,pose.at).front)
+ assert.deepEqual(flags,[true,false])
 })
 test('背墙、零入场与并排两屏，逐方向汇总等于全场',()=>{
  const trial=runRound({...projectDefaults,wall:0,inflow:[40,0,15,25],parallel:true})

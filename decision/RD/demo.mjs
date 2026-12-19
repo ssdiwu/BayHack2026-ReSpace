@@ -1,5 +1,5 @@
 import {createStudio} from './studio.mjs'
-import {decisionText,directionRows,labels,names,objectives,projectData,projectDefaults,rankRound} from './planner.mjs'
+import {confirmRound,counterexample,decisionText,directionRows,labels,names,objectives,projectData,projectDefaults,rankRound} from './planner.mjs'
 import {angleAt,fixed,sample} from './rotation.mjs'
 import {poseAt,sides} from './engine.mjs'
 import {choice,cost,documentFor,evidence} from './handoff.mjs'
@@ -80,7 +80,7 @@ function tick(now){
  }else if(state.playing&&now-last>=32){
   state.stamp+=(now-last)*state.speed/1000
   last=now
-  if(state.stamp>=get('time').valueAsNumber&&state.stamp>Number(get('time').max))state.stamp=0
+  if(state.stamp>Number(get('time').max))state.stamp=0
   if(state.view==='eye'){
    const trip=data.trips[state.visitor]
    if(!poseAt(trip,state.stamp-trip.arrival)){state.view='close';state.partner=0;sync()}
@@ -96,9 +96,9 @@ function showPanel(){
  if(mode==='intro'){
   panel.innerHTML=`<div class="client"><b>明基</b><div>品牌负责人<small>客户变更 · 情景演示</small></div></div>
    <blockquote>程序员要看代码，也想让他们发现背面的灯环，要不要加个旋转展台？</blockquote>
-   <p>${conditions()}</p><div class="intro"><b>这轮最看重什么？</b>${goalButtons()}
-   <p>正面连续 ${config.front} 秒，背环连续 ${config.rear} 秒。保持同一批人的来向和路线，比较固定、顺转和逆转。</p>
-   ${action('solve','试排三种方案　→',true)}${action('free','跳过引导，自由设置')}</div>
+   <p>${conditions()}</p><div class="intro">${action('solve','试排三种方案　→',true)}${action('free','跳过引导，自由设置')}
+   <h3>这轮最看重什么？</h3>${goalButtons()}
+   <p>正面连续 ${config.front} 秒，背环连续 ${config.rear} 秒。保持同一批人的来向和路线，比较固定、顺转和逆转。</p></div>
    <p class="muted">本地规则计算 · 未接摄像头<br>几何可视机会不能证明注视或读懂代码。</p>`
   return
  }
@@ -124,21 +124,24 @@ function showPanel(){
  const comparison=round.plans[rival].all,base=round.plans[0].all
  const worst=directionRows(round,rival,key).sort((left,right)=>left[5]-right[5])[0]
  const risk=worst[5]<0?`${worst[0]}侧减少最多，少 ${-worst[5]} 次。`:'各来向均无净损失。'
- const accepted=confirmed?`<div class="stamp"><b>已确认试摆 · ${choice(best)}</b><br>${entry.id}</div>`:''
+ const active=history.find(item=>item.confirmed)
+ const accepted=confirmed?`<div class="stamp"><b>已确认试摆 · ${choice(best)}</b><br>${entry.id}</div>`:
+  active?`<p class="warn">当前有效单 ${active.id}。确认新方案会替代该单。</p>`:''
  panel.innerHTML=`${accepted}<div class="label">${withdrawn?'已撤回 · ':''}${conditions()}</div>
   <h1>${result.title}</h1><p>${result.action}</p>${confirmed?'':goalButtons()}
   <p class="muted">${metric} · 每千模拟入场，点方案看机位</p>${rows}
+  ${candidates.some(item=>item.issues.length)?`<p class="warn">${candidates.filter(item=>item.issues.length).map(item=>'ABC'[item.index]+' '+item.issues.join('、')).join('。')}</p>`:''}
   <h3>${names[rival]} 相对固定方案</h3>
   <p>正面 ${signed(comparison.front-base.front)} 次，背环 ${signed(comparison.rear-base.rear)} 次。${risk}</p>
   <div class="people"><button data-person="gains" ${delta.gains.length?'':'disabled'}>看新增 ${delta.gains.length} 次</button>
    <button data-person="losses" ${delta.losses.length?'':'disabled'}>看失去 ${delta.losses.length} 次</button></div>
   <p class="muted">${cost(round,ranking)}</p>
-  ${best<0?`<p class="warn">${candidates.map(item=>item.issues[0]).filter((value,index,list)=>list.indexOf(value)===index).join('，')}</p>`:''}
   <div class="acts">${confirmed?action('export','下载已确认建议单　↓',true)+action('withdraw','撤回确认'):
-   (best<0?action('edit','调整限制',true):action('approve','确认试摆方案 '+['A','B','C'][best],true))+action('again','再次回放')}
+   (best<0?action('edit','调整限制',true):action('approve',(active?'替换为方案 ':'确认试摆方案 ')+['A','B','C'][best],true))+action('again','再次回放')}
    ${action('review','核对依据')}</div><p class="muted">本地规则搜索 · 仅计几何机会</p>`
 }
 function chooseView(view){
+ tell('')
  state.view=view
  state.partner=0
  if(view==='eye'){
@@ -169,6 +172,11 @@ function startReplay(){
  state.partner=0
  state.cones=false
  state.heat=false
+ const phase=state.stamp/config.period%1
+ if(Math.abs(Math.sin(phase*2*Math.PI))<.38){
+  state.stamp=(Math.floor(state.stamp/config.period)+.34)*config.period
+  if(state.stamp>endTime())state.stamp-=config.period
+ }
  if(quiet.matches)return finishReplay()
  replay={queue:[1,2],changed:performance.now(),previous:null}
  showPanel()
@@ -218,18 +226,16 @@ function run(next){
 }
 function inspectPerson(type){
  const {ranking,round}=entry
- const index=ranking.delta[type][0]
- if(index==null)return
+ const found=counterexample(round,ranking,type)
+ if(!found)return
  toggle(false)
- const planIndex=type==='losses'?0:ranking.rival
- const visit=round.plans[planIndex].visits[index]
  state.index=ranking.rival
- state.visitor=index
+ state.visitor=found.index
  state.view='eye'
- state.partner=ranking.key==='pair'?visit.times.partner:0
- state.stamp=data.trips[index].arrival+visit.times[ranking.key]
+ state.partner=found.partner
+ state.stamp=data.trips[found.index].arrival+found.time
  showPanel();sync();draw()
- tell(`#${index+1} 在 ${names[planIndex]} 达标。按住看原案，比较同一访次、时刻和焦距。`)
+ tell(`#${found.index+1} 在 ${names[found.success]} 达标。${found.note}。按住看原案，对照同一时刻和焦距。`)
 }
 function download(){
  if(!entry.confirmed)return
@@ -271,6 +277,8 @@ function restart(){
  entry=null
  mode='intro'
  showPanel();sync();draw()
+ window.scrollTo(0,0)
+ document.querySelector('aside').scrollTop=0
 }
 panel.onclick=event=>{
  const button=event.target.closest('button')
@@ -294,7 +302,7 @@ panel.onclick=event=>{
  else if(command==='review')showInfo('原始计算与执行依据',evidence(entry))
  else if(command==='edit'||command==='free')settings()
  else if(command==='approve'&&entry.ranking.best>=0){
-  entry.confirmed=true;entry.withdrawn=false
+  entry=confirmRound(history,entry,`RD-${session}-${history.length+1}`)
   state.index=entry.ranking.best
   toggle(false);showPanel();sync();draw()
  }else if(command==='withdraw'){
@@ -325,8 +333,15 @@ get('restart').onclick=restart
 get('skip').onclick=finishReplay
 get('play').onclick=()=>toggle(!state.playing)
 get('speed').onclick=()=>{state.speed=state.speed===1?2:state.speed===2?.5:1;sync()}
-get('time').oninput=()=>{toggle(false);state.stamp=get('time').valueAsNumber;draw()}
-get('next').onclick=()=>{toggle(false);nextVisitor();sync();draw()}
+get('time').oninput=()=>{
+ toggle(false);tell('');state.stamp=get('time').valueAsNumber
+ if(state.view==='eye'){
+  const trip=data.trips[state.visitor]
+  if(!poseAt(trip,state.stamp-trip.arrival))nextVisitor()
+ }
+ sync();draw()
+}
+get('next').onclick=()=>{toggle(false);tell('');nextVisitor();sync();draw()}
 get('heat').onclick=()=>{state.heat=!state.heat;chooseView('3d')}
 get('zones').onclick=()=>{state.cones=!state.cones;chooseView('3d')}
 function compare(active){

@@ -52,6 +52,7 @@ function pavilion(scene){
   box(hall,light,column*1.7,4.28,0,.055,.015,16)
  }
  box(hall,'#494d4a',0,4.65,0,26,.24,22)
+ hall.traverse(part=>{part.castShadow=false})
  return hall
 }
 export function createStudio(canvas){
@@ -86,7 +87,7 @@ export function createStudio(canvas){
     return
    }
    if(mode==='eye'){
-    if(!partner)camera.fov=Math.max(34,40/camera.aspect)
+    if(!partner)camera.fov=Math.min(95,Math.max(48,55/camera.aspect))
     return
    }
    const center=stations[0].root.position

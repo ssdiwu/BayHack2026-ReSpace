@@ -21,6 +21,7 @@ export function evidence(entry){
   plan.all[0]?(plan.dwell[0]*100/plan.all[0]).toFixed(1)+'%':'无分母',plan.dwell[0]?(plan.duration[0]/plan.dwell[0]).toFixed(1)+' 秒':'无分母'])
  const records=directionRows(round,rival,key).map(row=>[...row.slice(0,5),signed(row[5])])
  return `<p>${entry.id}　·　${metric}　·　${entry.confirmed?'项目经理已确认试摆':entry.withdrawn?'已撤回，不执行':'草案，待确认'}</p>
+ ${entry.source?`<p>依据 ${entry.source}。${entry.previous?'本次替代 '+entry.previous+'。':''}${entry.replacedBy?'已由 '+entry.replacedBy+' 替代。':''}离线文件不会自动更新。执行前请向项目经理核对当前有效编号，停用撤回或被替代的版本。</p>`:''}
  <h3>${result.title}</h3><p>${result.action} ${cost(round,ranking)}</p>
  <h3>本轮搜索与限制</h3>
  <p>${settings}，${config.parallel?'三款并排同内容':'三款错开'}。北东南西入场权重 ${config.inflow.join(' / ')}，背墙剔除后重分。主屏正面连续 ≥ ${config.front} 秒，背环 ≥ ${config.rear} 秒。每案 1,000 次模拟入场，近主桌 ${plans[0].all.nearby} 次，失败 ${round.fail} 次，仍保留在入场分母。</p>

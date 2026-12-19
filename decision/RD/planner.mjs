@@ -41,6 +41,34 @@ export function difference(before,after,key){
  })
  return {gains,losses,net:gains.length-losses.length}
 }
+export function counterexample(round,ranking,type){
+ const index=ranking.delta[type][0]
+ if(index==null)return null
+ const success=type==='losses'?0:ranking.rival
+ const pair=[round.plans[0].visits[index],round.plans[ranking.rival].visits[index]]
+ const [winner,other]=success===0?pair:[pair[1],pair[0]]
+ let metric=ranking.key
+ if(metric==='both'||metric==='sequence'){
+  metric=!other.hit.front?'front':!other.hit.rear?'rear':'sequence'
+ }
+ const label={front:'正面',rear:'背环',pair:'同点两屏',sequence:'先背后正'}[metric]
+ const times=pair.map(visit=>metric==='sequence'?(visit.hit.sequence?'达标':'顺序不符'):visit.maximum[metric].toFixed(2)+' 秒')
+ return {index,success,metric,time:winner.times[metric],partner:metric==='pair'?winner.times.partner:0,
+  note:`${label}${metric==='sequence'?'':'最长连续'}　A ${times[0]}　${'ABC'[ranking.rival]} ${times[1]}`}
+}
+export function confirmRound(history,draft,id){
+ if(draft.ranking.best<0||draft.confirmed||history.some(item=>item.id===id))throw Error('本轮无法确认或编号已使用。')
+ const previous=history.find(item=>item.confirmed)
+ if(previous){
+  previous.confirmed=false
+  previous.withdrawn=true
+  previous.replacedBy=id
+ }
+ const approved={round:draft.round,ranking:draft.ranking,id,confirmed:true,withdrawn:false,
+  source:draft.id,previous:previous?.id}
+ history.push(approved)
+ return approved
+}
 export function rankRound(round,goal=round.config.goal){
  if(!Number.isInteger(goal)||!objectives[goal])throw Error('目标无效。')
  const {key,metric}=objectives[goal],{plans,config,fail}=round
