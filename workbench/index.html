@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>易场 ReSpace · 进场前试排</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<header>
+  <strong><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m16 2 13 7v14l-13 7-13-7V9zM3 9l13 7 13-7M16 16v14M10 13l13-7"/></svg>易场 <span>ReSpace</span></strong>
+  <nav><button id="hall">发布会展厅</button><button id="home">我的小家</button></nav>
+  <small>本机运行　/　BAYHACK 2026</small>
+</header>
+<main>
+  <section>
+    <div class="bar">
+      <b id="venue"></b>
+      <nav id="modes">
+        <button id="product">新品</button><button id="edit">布展</button><button id="walk">漫游</button><button id="sit">入座 A01</button>
+      </nav>
+    </div>
+    <div class="stage">
+      <canvas tabindex="0" aria-label="三维空间。布展时点选物料，方向键移动。漫游时用方向键行走。"></canvas>
+      <output id="badge">正在加载本地三维模型…</output>
+      <button id="project">投影</button>
+      <div id="steps" hidden><button data-go="0,-1">←</button><button data-go="1,0">↑</button><button data-go="-1,0">↓</button><button data-go="0,1">→</button></div>
+      <button id="compare" hidden>按住看原位</button>
+    </div>
+    <footer><span id="hint"></span><label id="layer"><input id="wire" type="checkbox" checked> 布线图层</label></footer>
+  </section>
+  <aside>
+    <div id="audience">
+      <div class="line"><h1 id="title">同一布局，两个观众席</h1><select aria-label="选择座位" id="seat" hidden></select></div>
+      <div id="seats"><button id="pair" class="primary">双席对照</button><select id="left" aria-label="左侧座位"></select><select id="right" aria-label="右侧座位"></select></div>
+      <label class="line" for="height">我的身高 <b id="centimeters"></b></label>
+      <input type="range" id="height" min="145" max="195" value="170">
+      <div class="line"><span>新品区域可见</span><strong id="score"></strong></div>
+      <div id="problem"></div>
+      <button id="solve" class="primary">帮我看看，两席都看得见</button>
+      <label><input type="checkbox" id="rows"> 整排椅子别动</label>
+      <label><input type="checkbox" id="sign"> 灯箱留在原位</label>
+      <p id="report" aria-live="polite"></p>
+      <button id="undo" hidden>撤回本次调整</button>
+    </div>
+    <div id="personal" hidden>
+      <h1>我的小家</h1>
+      <p id="saved"></p>
+      <button id="next">下一位 · 新房间</button>
+    </div>
+    <div id="editor">
+      <h2>物料编辑</h2>
+      <select id="object" aria-label="当前物料"></select>
+      <p id="dims"></p>
+      <div class="line"><button id="rotate">旋转 45°</button><button id="lock">锁定</button></div>
+      <div class="line" id="arrows">
+        <button data-shift="-1,0" aria-label="左移">←</button><button data-shift="0,-1" aria-label="前移">↑</button><button data-shift="0,1" aria-label="后移">↓</button><button data-shift="1,0" aria-label="右移">→</button>
+      </div>
+      <div id="library" hidden><h2>物料库 · 替换所选家具</h2><div id="catalog"></div></div>
+      <details id="stock">
+        <summary>物料库 · 添加展品</summary>
+        <div id="inventory"></div>
+        <button id="remove" hidden>移除新增展品</button>
+        <p>绿色办公椅使用本地 GLB。新增展品参与遮挡和碰撞计算，试排时保留原位。</p>
+      </details>
+    </div>
+    <output id="notice" role="status"></output>
+    <div id="inspect">
+      <details open><summary>布线预检</summary><p id="cable"></p></details>
+      <details><summary>全场视线 · 身高抽样</summary><div id="risks"></div></details>
+      <details id="changes"><summary>调整清单</summary><p id="list"></p><p id="wireReview"></p></details>
+      <button id="switch">复用物料换场</button>
+    </div>
+    <button id="reset">恢复默认</button>
+    <button id="take">带这把弦月椅回我的小家</button>
+    <details id="sources"><summary>模型来源与尺寸</summary><p>弦月：本次自制曲面软包、胡桃木架、缝线及程序纹理。含展台时高 1.84 m，非量产商品尺寸。<br>绿椅：实拍人工修正原型，底座重建。观众席尺寸为试摆预设，非高精度扫描，现场需复量。</p></details>
+  </aside>
+</main>
+<script type="module">
+  import('./app.js').catch(error=>{
+    document.getElementById('badge').textContent='加载失败，请用本地服务打开并检查 WebGL 2。'+error.message
+    console.error(error)
+  })
+</script>
+</html>
