@@ -125,6 +125,7 @@ button.piOpen{color:var(--accent);border-color:#c5b6a2;background:#f9eee1;font-w
 .candidateTabs button[aria-pressed=true]{background:var(--dark);color:#fff}
 .piCanvasNote{position:absolute;bottom:12px;left:12px;right:12px;background:#153d36ed;color:#f5fbf3;padding:7px 10px;font-size:12px;border-radius:6px;text-align:center;margin:0}
 .piChat{padding:15px 20px;overflow-y:auto;min-height:0;border-left:1px solid var(--edge)}
+.piProjectSummary{padding:8px 10px;border:1px solid var(--edge);border-radius:7px;background:#f0f4ef;color:var(--ink);font-size:12px;line-height:1.5;margin-bottom:9px}
 .piLog{max-height:150px;overflow-y:auto;margin-bottom:8px}
 .piEntry{margin-bottom:9px;font-size:14px}.piEntry b{display:block;color:var(--dim);font-size:12px;font-weight:600}
 .piEntry p{margin:2px 0;color:var(--ink)}.piEntry.user p{background:#edf2ea;padding:6px 9px;border-radius:7px;display:inline-block}

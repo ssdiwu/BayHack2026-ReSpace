@@ -9,10 +9,12 @@ const offsetName=offset=>offset===0?'原位':offset<0?'西移 0.50 m':'东移 0.
 const clock=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false})
 export function installAssistant({readProject,adopt}){
  const dialog=get('piDialog'),form=get('piForm'),question=get('piQuestion'),send=get('piSend'),carry=get('piCarry'),log=get('piLog'),result=get('piResult'),status=get('piStatus'),evidence=get('piEvidence')
- const tabs=get('piTabs'),note=get('piCanvasNote'),button=get('assistant')
+ const tabs=get('piTabs'),note=get('piCanvasNote'),button=get('assistant'),summary=get('piProjectSummary')
  let studio=null,controller=null,proposal=null,rows=[],selected=0,ready=false,request=0
+ const updateSummary=()=>{const current=readProject(),config=current.config,tables=tablesFor(config);summary.textContent=`当前版本 ${current.version||projectVersion(config)} · ${config.wall===-1?'四面开放':'局部背墙'} · ${tables.length} 张展桌 · 1,000 次模拟访客 · Pi 只在副本中试排，确认仍由人完成。`}
  const setNote=text=>note.textContent=text
  const setActions=()=>{
+  updateSummary()
   const current=readProject(),valid=!!proposal&&proposal.version===projectVersion(current.config)&&proposal.winner>=0&&!proposal.unstable
   carry.disabled=!valid
   get('piStop').disabled=!controller
@@ -154,7 +156,7 @@ export function installAssistant({readProject,adopt}){
  }
  button.onclick=()=>{
   if(!studio){studio=createStudio(get('piSpace'));studio.setSize()}
-  if(!dialog.open){clearProposal('');dialog.showModal();studio.setSize();draw();probe()}
+  if(!dialog.open){clearProposal('');dialog.showModal();studio.setSize();updateSummary();draw();probe()}
  }
  window.addEventListener('resize',()=>{if(dialog.open)draw()})
  return {close(){if(dialog.open)dialog.close()}}
