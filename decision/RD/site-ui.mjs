@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import {box,group,material,part} from './displays.mjs'
 import {blankSite,library,strategies,faces,goals,isProduct,validateSite,applyProjectDraft,revise,studySite,rankSite,comparison,footprint,itemBy,productsOf} from './site.mjs'
 import {siteHandoffHtml} from './site-handoff.mjs'
+import {angleAt,heightAt,lightAt} from './presentation.mjs'
 import {configureRenderer,physical,slabMaterial} from './visuals.mjs'
 
 const get=id=>document.getElementById(id),fmt=value=>Number(value).toFixed(2)
@@ -34,12 +35,15 @@ function renderer(canvas){
  const cream=physical('#d8c6a5',{roughness:.64,clearcoat:.18})
  scene.add(sun,fill,ambient)
  let root
- function draw(site,result,view='plan'){
+ function draw(site,result,view='plan',time=0){
   root?.removeFromParent();root=group(scene)
   const floor=box(root,'#e7dfce',site.width/2,-.08,site.depth/2,site.width,.16,site.depth,.04)
   floor.receiveShadow=true
   for(const item of site.items){
    const area=footprint(site,item),node=group(root,item.east,0,item.south),tone=item.kind==='tile-wall'?wallMaterial:item.kind==='tile-island'?slabDark:item.kind==='selection-desk'?cream:item.kind==='meeting-table'?walnut:item.kind==='barrier'?'#7e6655':item.kind==='table'?walnut:item.kind==='tile-slab'?(item.id==='tile-main'?slabDark:slabLight):'#5d8d7a'
+   const presentation=item.presentation
+   if(item.mode==='pingpong'&&presentation)node.rotation.y=angleAt(presentation,time)*Math.PI/180
+   if(item.mode==='lift'&&presentation){const parent=itemBy(site,item.parent);node.position.y=heightAt(presentation,time)-(parent?.height??0)}
    const body=box(node,tone,0,item.height/2,0,area.width,item.height,area.depth,.03)
    body.castShadow=true
    if(item.kind==='tile-wall'){
@@ -57,6 +61,10 @@ function renderer(canvas){
    if(item.kind==='meeting-table'){
     box(node,walnut,0,item.height+.025,0,area.width*.88,.05,area.depth*.78,.02)
     for(const x of [-.35,.35])box(node,physical('#4b6d60',{roughness:.76}),x*area.width*.82,.38,0,.32,.7,.32,.06)
+   }
+   if(item.mode==='light'&&presentation){
+    const light=lightAt(presentation,time),beam=new THREE.Mesh(new THREE.ConeGeometry(Math.max(.12,Math.min(area.width,area.depth)*.7),Math.max(.3,item.height*.9),32,1,true),new THREE.MeshBasicMaterial({color:light?.color??'#fff1d6',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}))
+    beam.position.y=item.height*.52;beam.rotation.x=Math.PI;beam.rotation.y=(light?.angle??item.turn)*Math.PI/180;node.add(beam)
    }
    if(isProduct(item)){const marker=box(node,'#d9b667',0,item.height+.012,0,Math.min(.28,area.width*.5),.025,Math.min(.18,area.depth*.5),.01);marker.rotation.y=item.turn*Math.PI/180}
   }
@@ -78,11 +86,14 @@ function renderer(canvas){
 }
 export function installBlank({openHub}){
  const app=get('blankApp'),hub=get('hub'),panel=get('blankPanel'),dialog=get('blankDialog'),body=get('blankBody')
- let site=blankSite(),stage=renderer(get('blankSpace')),result=null,view='plan',saved=null,confirmation=''
+ let site=blankSite(),stage=renderer(get('blankSpace')),result=null,view='plan',saved=null,confirmation='',clock=0,playing=false,frame=0
  let qualityMode='decision'
+ const duration=()=>Math.max(60,...site.items.map(item=>{const p=item.presentation;return p?.period??((p?.rise&&p.rise+p.dwell+p.fall+p.wait)||0)}))
+ const play=enabled=>{playing=enabled;get('blankPlay').textContent=enabled?'暂停':'播放';if(enabled){cancelAnimationFrame(frame);frame=requestAnimationFrame(tick)}}
+ const tick=now=>{if(!playing)return;clock=Math.min(duration(),clock+Math.min(.15,(now-(tick.last??now))/1000));tick.last=now;refresh();if(clock>=duration())play(false);else frame=requestAnimationFrame(tick)}
  const message=text=>get('blankMessage').textContent=text
  const show=(title,html)=>{get('blankHeading').textContent=title;body.innerHTML=html;if(!dialog.open)dialog.showModal()}
- const refresh=()=>{const candidate=result?.rows[result.best>=0?result.best:0],activeSite=candidate?.config??site,main=itemBy(activeSite,activeSite.main);get('blankTitle').textContent=activeSite.name||'用户自建项目';get('blankNote').textContent=main?`${main.name} · ${activeSite.width} × ${activeSite.depth} m`:'输入场地与物料';get('blankProjectLabel').textContent=activeSite.caseNote?'佛山建筑陶瓷展位 / 高端岩板案例':'新建空白场地 / 用户自建项目';stage.draw(activeSite,candidate?{...result,routes:candidate.routes}:null,view)}
+ const refresh=()=>{const candidate=result?.rows[result.best>=0?result.best:0],activeSite=candidate?.config??site,main=itemBy(activeSite,activeSite.main);get('blankTitle').textContent=activeSite.name||'用户自建项目';get('blankNote').textContent=main?`${main.name} · ${activeSite.width} × ${activeSite.depth} m`:'输入场地与物料';get('blankProjectLabel').textContent=activeSite.caseNote?'佛山建筑陶瓷展位 / 高端岩板案例':'新建空白场地 / 用户自建项目';get('blankTime').max=duration();get('blankTime').value=clock;get('blankClock').textContent=clock.toFixed(1)+' s';stage.draw(activeSite,candidate?{...result,routes:candidate.routes}:null,view,clock)}
  function editor(draft=clone(site)){
   const products=productsOf(draft),tables=draft.items.filter(item=>item.kind==='table')
   show('场地与物料',`<form id="blankForm">
@@ -129,14 +140,18 @@ export function installBlank({openHub}){
    ${activeSite.caseNote?`<p class="caseNote">${escapeHtml(activeSite.caseNote)}</p>`:''}
    <p>${activeSite.width} × ${activeSite.depth} m　·　${activeSite.edges.filter(edge=>edge.open).length} 面开放　·　${main?`主品 ${escapeHtml(main.name)}`:'未选主品'}</p>${measurements?`<section class="siteMeasures"><h3>物料占地与四边距 · m</h3>${measurements}</section>`:''}
    ${result?`${confirmation?`<div class="stamp">已确认试摆 · ${escapeHtml(confirmation)}</div>`:''}<h1>${result.best>=0?escapeHtml(result.rows[result.best].label):'没有满足限制的方案'}</h1><p>${result.best>=0?`原案 ${result.rows[0].score} → 建议 ${result.rows[result.best].score} 次。${escapeHtml(result.rows[result.best].issues.join('、')||'通过本轮限制。')}`:'不放宽限制，请调整底线或保护对象。'}</p>${result.rows.map((row,index)=>`<button class="compare ${index===result.best?'current':''}" data-row="${index}"><span>${escapeHtml(row.label)}</span><span class="track"><i style="width:${100*row.score/Math.max(1,...result.rows.map(item=>item.score))}%"></i></span><b>${row.score}</b><em>${row.issues.length?'受限':index===result.best?'建议':'通过'}</em></button>`).join('')}<div class="acts">${result.best>=0&&!confirmation?`<button data-action="witness">看实际视点</button><button data-action="approve" class="primary">确认建议并导出</button>`:confirmation?'<button data-action="withdraw">撤回确认</button>':''}<button data-action="edit">修改项目</button></div>`:`<p>建议流程：添加展具 → 添加展品 → 选择主品和保护对象 → 开始试排。</p><div class="acts"><button data-action="edit" class="primary">配置空白场地</button>${products.length?'<button data-action="run">开始试排</button>':''}</div>`}
-   <p class="muted">只计算固定、换向和台高候选。未接灯光、升降过程和真实注视。${site.items.some(item=>item.mode==='turn')?'展品朝向已进入候选。':''}</p>`
+   <p class="muted">当前规则支持固定、换向、往复停转、升降和灯光联动候选。统一时间轴用于回放展示状态，真实注视、照度和机械安全仍待现场复核。${site.items.some(item=>item.mode==='turn')?'展品朝向已进入候选。':''}</p>`
   refresh()
  }
  function apply(){
-  try{const products=productsOf(site);if(!products.length)throw Error('至少添加一个展品。');site.main=site.main&&products.some(item=>item.id===site.main)?site.main:products[0].id;site.protect=site.protect&&products.some(item=>item.id===site.protect)?site.protect:'none';validateSite(site,true);result=studySite(site);confirmation='';render();message('本轮候选由当前自建项目生成。')}catch(error){message(error.message)}}
+  try{const products=productsOf(site);if(!products.length)throw Error('至少添加一个展品。');site.main=site.main&&products.some(item=>item.id===site.main)?site.main:products[0].id;site.protect=site.protect&&products.some(item=>item.id===site.protect)?site.protect:'none';validateSite(site,true);result=studySite(site);confirmation='';clock=0;play(false);render();message('本轮候选由当前自建项目生成。')}catch(error){message(error.message)}}
  panel.onclick=event=>{const action=event.target.closest('[data-action]')?.dataset.action;if(!action)return;if(action==='edit')editor();if(action==='run')apply();if(action==='witness'&&result?.best>=0){const info=comparison(result,result.best);message(info.witness?`访次 #${info.witness.visit}，${info.witness.item.name} 在同一视点从${info.witness.observations[0]}变为${info.witness.observations[1]}。`:'未找到可视差异，保持结果。')}if(action==='approve'&&result?.best>=0&&!confirmation){const id='SITE-'+crypto.randomUUID().slice(0,8).toUpperCase();const visual=get('blankSpace').toDataURL('image/png');const report=siteHandoffHtml(site,result,id,visual);confirmation=id;const anchor=document.createElement('a');anchor.download=`易场-${id}-自建项目建议单.html`;anchor.href=URL.createObjectURL(new Blob([report],{type:'text/html;charset=utf-8'}));anchor.click();render();message(`已确认 ${id}，HTML 现场单已下载。`)}if(action==='withdraw'&&confirmation){confirmation='';render();message('确认已撤回，原下载单仅作追溯，请勿继续执行。')}}
  get('blankQuality').onclick=()=>{qualityMode=stage.setQuality(qualityMode==='cinematic'?'decision':'cinematic');app.classList.toggle('filmMode',qualityMode==='cinematic');get('blankQuality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';get('blankQuality').setAttribute('aria-pressed',String(qualityMode==='cinematic'))}
+ get('blankPlay').onclick=()=>play(!playing)
+ get('blankTime').oninput=event=>{play(false);clock=event.target.valueAsNumber;refresh()}
+ get('blankBack').addEventListener('click',()=>play(false))
+ get('blankReset').addEventListener('click',()=>{play(false);clock=0;refresh()})
  get('blankEdit')?.addEventListener('click',editor)
  get('blankClose').onclick=()=>dialog.close();get('blankBack').onclick=openHub;get('blankReset').onclick=()=>{const previousConfirmation=confirmation;site=blankSite();result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。`: '空白项目已重置。')};get('blankSave').onclick=()=>{saved=clone(site);localStorage.setItem('respace.blank.site',JSON.stringify(site));message('原案已保存在本机。')};get('blankLoad').onclick=()=>{try{const previousConfirmation=confirmation;site=JSON.parse(localStorage.getItem('respace.blank.site'));if(!site)throw Error('没有可读取的原案。');validateSite(site);result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。已恢复本机原案。`:'已读取本机原案。')}catch(error){message(error.message||'没有可读取的原案。')}};document.querySelectorAll('[data-blank-view]').forEach(button=>button.onclick=()=>{view=button.dataset.blankView;refresh()})
- render();return {open(initial){site=initial?clone(initial):blankSite();result=null;confirmation='';view='plan';app.classList.remove('preparing');hub.hidden=true;app.hidden=false;render()}}
+ render();return {open(initial){play(false);clock=0;site=initial?clone(initial):blankSite();result=null;confirmation='';view='plan';app.classList.remove('preparing');hub.hidden=true;app.hidden=false;render()}}
 }
