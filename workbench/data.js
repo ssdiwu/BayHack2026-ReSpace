@@ -4,7 +4,7 @@ export const target = { x1: -.405, x2: .405, y1: .99, y2: 1.84, z: -3.5 };
 export const initial = [
   { id: 'screen', type: 'screen', name: '发布会主屏', x: 0, z: -4.9, w: 6, d: 0.38, h: 2.9, fixed: true, power: false },
   { id: 'product', type: 'product', name: '新品 · 弦月休闲椅', x: 0, z: target.z, w: 1.46, d: 1.46, h: target.y2, fixed: true },
-  { id: 'lightbox', type: 'lightbox', name: '品牌灯箱', x: 0, z: -1.3, w: 1.2, d: 0.34, h: 2.15, rot: 0, power: true },
+  { id: 'lightbox', type: 'lightbox', name: '品牌灯箱', x: -0.48, z: -1.3, w: 1.2, d: 0.34, h: 2.15, rot: 0, power: true },
   { id: 'counter', type: 'counter', name: '发布展台', x: 2.5, z: -2.3, w: 1.5, d: 0.7, h: 0.95, rot: 0 },
   { id: 'seat-0', type: 'green-chair', name: '观众席 A01', x: -2.1, z: 3.1, w: 0.72, d: 0.75, h: 1.14, rot: 0, row: 0 },
   { id: 'seat-1', type: 'green-chair', name: '观众席 A02', x: -1.05, z: 3.1, w: 0.72, d: 0.75, h: 1.14, rot: 0, row: 0 },

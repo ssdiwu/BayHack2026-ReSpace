@@ -35,6 +35,7 @@ self.onmessage = async ({data}) => {
   const {id, pixels} = data
   try {
     const model = await getModel()
+    self.postMessage({id, phase:"inference"})
     const input = tensor(pixels)
     const start = performance.now()
     const output = await model.run({[model.inputNames[0]]: input}, [model.outputNames[0]])

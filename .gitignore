@@ -8,3 +8,17 @@ node_modules/
 *.mov
 *.mp4
 *.glb
+.npmrc
+.netrc
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.zip
+*.tar.gz
+*.wav
+*.gguf
+.ollama/
+__pycache__/

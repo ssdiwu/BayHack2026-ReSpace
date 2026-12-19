@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
-import sys
+import argparse
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.request import urlopen
 
 
 root = Path(__file__).resolve().parent
-address = ("127.0.0.1", 8080)
-url = "http://127.0.0.1:8080/workbench/"
+parser = argparse.ArgumentParser(description="启动易场发布会试排")
+parser.add_argument("--port", type=int, default=8080)
+parser.add_argument("--no-browser", action="store_true")
+args = parser.parse_args()
+if not 1 <= args.port <= 65535:
+    parser.error("端口需为 1 到 65535 的整数")
+address = ("127.0.0.1", args.port)
+url = f"http://127.0.0.1:{args.port}/workbench/"
+if (root / "workbench/assets/chair-02-hybrid.glb").is_file():
+    url += "?chair=local"
 
 
 class Workbench(SimpleHTTPRequestHandler):
@@ -25,22 +32,15 @@ class Workbench(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=root, **kwargs)
 
 
-if not (root / "workbench/assets/chair-02-hybrid.glb").is_file():
-    sys.exit("缺少本地椅子模型，请检查 workbench/assets/chair-02-hybrid.glb。")
 try:
     server = ThreadingHTTPServer(address, Workbench)
-except OSError:
-    try:
-        with urlopen(url, timeout=2) as response:
-            if response.read(65536) != (root / "workbench/index.html").read_bytes():
-                sys.exit("8080 端口正被其他应用使用。")
-    except OSError:
-        sys.exit("无法启动本地工作台，请检查 8080 端口。")
-    webbrowser.open(url)
+except OSError as error:
+    parser.error(f"无法启动本地工作台，{error}。端口被占用时可用 --port 指定其他端口。")
 else:
-    print(f"易场已启动 {url}　按 Control+C 结束。", flush=True)
-    webbrowser.open(url)
     with server:
+        print(f"易场已启动 {url}　按 Control+C 结束。", flush=True)
+        if not args.no_browser:
+            webbrowser.open(url)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -15,7 +15,7 @@
     <div class="bar">
       <b id="venue"></b>
       <nav id="modes">
-        <button id="product">新品</button><button id="edit">布展</button><button id="walk">漫游</button><button id="sit">入座 A01</button>
+        <button id="product">新品</button><button id="edit">布展</button><button id="walk">漫游</button><button id="sit">入座 A02</button>
       </nav>
     </div>
     <div class="stage">
@@ -29,13 +29,12 @@
   </section>
   <aside>
     <div id="audience">
-      <div class="line"><h1 id="title">同一布局，两个观众席</h1><select aria-label="选择座位" id="seat" hidden></select></div>
-      <div id="seats"><button id="pair" class="primary">双席对照</button><select id="left" aria-label="左侧座位"></select><select id="right" aria-label="右侧座位"></select></div>
+      <div class="line"><h1 id="title">从观众席看新品</h1><select aria-label="选择座位" id="seat"></select></div>
       <label class="line" for="height">我的身高 <b id="centimeters"></b></label>
       <input type="range" id="height" min="145" max="195" value="170">
       <div class="line"><span>新品区域可见</span><strong id="score"></strong></div>
       <div id="problem"></div>
-      <button id="solve" class="primary">帮我看看，两席都看得见</button>
+      <button id="solve" class="primary">帮我看看，还有没有更好的摆法</button>
       <label><input type="checkbox" id="rows"> 整排椅子别动</label>
       <label><input type="checkbox" id="sign"> 灯箱留在原位</label>
       <p id="report" aria-live="polite"></p>
@@ -59,7 +58,7 @@
         <summary>物料库 · 添加展品</summary>
         <div id="inventory"></div>
         <button id="remove" hidden>移除新增展品</button>
-        <p>绿色办公椅使用本地 GLB。新增展品参与遮挡和碰撞计算，试排时保留原位。</p>
+        <p>新增展品参与遮挡和碰撞计算，试排时保留原位。</p>
       </details>
     </div>
     <output id="notice" role="status"></output>
@@ -70,8 +69,7 @@
       <button id="switch">复用物料换场</button>
     </div>
     <button id="reset">恢复默认</button>
-    <button id="take">带这把弦月椅回我的小家</button>
-    <details id="sources"><summary>模型来源与尺寸</summary><p>弦月：本次自制曲面软包、胡桃木架、缝线及程序纹理。含展台时高 1.84 m，非量产商品尺寸。<br>绿椅：实拍人工修正原型，底座重建。观众席尺寸为试摆预设，非高精度扫描，现场需复量。</p></details>
+    <details id="sources"><summary>模型来源与尺寸</summary><p>弦月采用自制曲面软包、胡桃木架、缝线及程序纹理。含展台时高 1.84 m。<br>绿椅使用<span id="chairSource">程序生成的示例模型</span>。观众席尺寸为试摆预设，现场需复量。</p></details>
   </aside>
 </main>
 <script type="module">
