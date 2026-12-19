@@ -1,6 +1,7 @@
 import {intercepted} from './engine.mjs'
 import {facing} from './placement.mjs'
 import {angleAt,continuousIntervals,heightAt,lightAt,presentationModes,validatePresentation} from './presentation.mjs'
+import {validateLight} from './lighting.mjs'
 
 export const library=[
  ['product','自定义展品',.65,.45,.7],
@@ -16,11 +17,12 @@ export const library=[
  ['cup','陶杯',.30,.30,.27],
  ['burner','香炉',.38,.38,.24],
  ['caddy','漆罐',.31,.31,.32],
- ['cabinet','自定义展柜',1.2,.6,1.1]
+ ['cabinet','自定义展柜',1.2,.6,1.1],
+ ['light','轨道灯',.18,.18,2.4]
 ]
 export const strategies={fixed:'固定',turn:'比较四个朝向',level:'比较台高',pingpong:presentationModes.pingpong,lift:presentationModes.lift,light:presentationModes.light}
 export const supportKinds=new Set(['table','tile-wall','tile-island','selection-desk','meeting-table'])
-export const fixtureKinds=new Set(['barrier',...supportKinds])
+export const fixtureKinds=new Set(['barrier','light',...supportKinds])
 export const faces=['正面','右面','背面','左面']
 export const goals=['主品可视最多','提高最弱款可视量','至少两件可视最多']
 export const isProduct=item=>!fixtureKinds.has(item.kind)
@@ -30,7 +32,7 @@ export const itemBy=(site,id)=>site.items.find(item=>item.id===id)
 export const productsOf=site=>site.items.filter(isProduct)
 export const effectiveFace=item=>(item.turn+item.face)%360
 export function presentationOf(item){
- if(item.presentation)return validatePresentation(item.presentation)
+ if(item.presentation)return validatePresentation(item.mode==='light'?{...item.presentation,beam:item.beam??item.presentation.beam,intensity:item.intensity??item.presentation.intensity}:item.presentation)
  if(item.mode==='pingpong')return validatePresentation({mode:'pingpong',center:item.turn,maxAngle:45,period:30,pause:2})
  if(item.mode==='lift'){
   const high=item.height,low=Math.min(item.alt??high*.7,high*.9)
@@ -59,11 +61,12 @@ export function validateSite(site,ready=false){
   if(typeof item.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(item.id)||!named(item.name)||!library.some(([key])=>key===item.kind))throw Error('请检查物料名称、编号和类别。')
   if(typeof item.locked!=='boolean'||typeof item.parent!=='string'||![item.turn,item.face].every(value=>[0,90,180,270].includes(value))||!Object.hasOwn(strategies,item.mode)||typeof item.mode!=='string')throw Error('物料朝向或展示方式无效。')
   if(![item.east,item.south].every(Number.isFinite)||![item.width,item.depth].every(value=>inside(value,.01,50))||!inside(item.height,.01,12))throw Error('位置必须有效，宽深为 0.01 至 50 米，高度为 0.01 至 12 米。')
-  if(!isProduct(item)&&(item.parent||item.mode!=='fixed'))throw Error('展具只能落地固定，展品可选换向、台高或动态展示。')
+  if(!isProduct(item)&&(item.parent||(!['fixed','light'].includes(item.mode))))throw Error('展具只能落地固定，灯具可用联动参数，展品可选换向、台高或动态展示。')
   if(item.presentation){
-   const presentation=validatePresentation(item.presentation)
+   const presentation=validatePresentation(item.mode==='light'?{...item.presentation,beam:item.beam??item.presentation.beam,intensity:item.intensity??item.presentation.intensity}:item.presentation)
    if(item.mode!==presentation.mode&&!(item.mode==='turn'&&presentation.mode==='turn')&&!(item.mode==='level'&&presentation.mode==='lift'))throw Error('物料展示方式与时间策略不一致。')
   }
+  if(item.kind==='light')validateLight(item,site)
   const area=footprint(site,item)
   if(area.margins.some(value=>value<0))throw Error(`${item.name} 超出场地，请调整中心或尺寸。`)
   if(item.parent){
