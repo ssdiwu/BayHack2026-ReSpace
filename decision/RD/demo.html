@@ -1,7 +1,7 @@
 <header>
  <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#106f60" d="M1 9 16 1l15 8-15 8zm5 0 10 5 10-5-10-5z" fill-rule="evenodd"/><path fill="#133932" d="M1 12l13.5 7v12L1 24z"/><path fill="#e36b30" d="M31 12l-13.5 7v12L31 24z"/></svg>易场 <span>ReSpace</span></div>
  <div class="project">明基 RD 系列 <span>/</span> 开发者体验展位</div>
- <nav><button id="place">移动测距</button><button id="conditions">展位条件</button><button id="records">试排记录</button><button id="restart">重新演示</button></nav>
+ <nav><button id="assistant" class="piOpen">Pi 布展助手</button><button id="place">移动测距</button><button id="conditions">展位条件</button><button id="records">试排记录</button><button id="restart">重新演示</button></nav>
 </header>
 <main>
  <section id="stage" aria-label="实时三维展位">
@@ -50,3 +50,27 @@
  </form>
 </dialog>
 <dialog id="info" aria-labelledby="infoTitle"><div class="bar"><h2 id="infoTitle"></h2><button data-close>关闭</button></div><div id="infoContent"></div></dialog>
+<dialog id="piDialog" class="piDialog" aria-labelledby="piTitle">
+ <div class="piHead"><div><div class="label">Pi 布展助手 · 可选入口</div><h2 id="piTitle">围绕同一展位，多问一轮</h2></div>
+  <div class="piHeadBtns"><button type="button" id="piRetry">重试</button><button type="button" id="piStop" disabled>取消</button><button type="button" id="piClose">返回主工作台</button></div></div>
+ <div class="piBody">
+  <section class="piView" aria-label="候选位置三维预览">
+   <canvas id="piSpace" aria-label="Pi 助手候选展位三维预览"></canvas>
+   <div id="piTabs" class="candidateTabs" role="group" aria-label="查看候选位置"></div>
+   <p id="piCanvasNote" class="piCanvasNote">工具试排的副本位置将在这里预览</p>
+  </section>
+  <section class="piChat" aria-label="与 Pi 讨论摆放">
+   <div id="piLog" class="piLog"></div>
+   <div id="piResult" class="piResult" aria-live="polite"></div>
+   <div id="piPlaces" class="piPlaces"></div>
+   <div class="piExamples"><button type="button" data-prompt="正面至少保住 225 次">正面至少保住 225 次</button><button type="button" data-prompt="正面至少保住 229 次">正面至少保住 229 次</button></div>
+   <form id="piForm"><label for="piQuestion">你想守住哪条条件？</label>
+    <textarea id="piQuestion" rows="2" maxlength="300" required placeholder="例如：正面至少保住 225 次。仅比较原位和东西各半米。"></textarea>
+    <button type="submit" id="piSend" class="primary" disabled>交给 Pi 试排</button></form>
+   <p id="piStatus" class="muted" role="status"></p>
+   <div class="acts"><button id="piCarry" class="primary" type="button" disabled>带入主工作台，重新计算后确认 →</button></div>
+   <details><summary>查看实际模型调用与工具记录</summary><pre id="piEvidence" tabindex="0"></pre></details>
+   <p class="muted">只在本机试算副本，不改动正式桌位。带入后仍需人工确认；采用前可随时取消。若不使用助手，返回即可继续离线手动试排。</p>
+  </section>
+ </div>
+</dialog>

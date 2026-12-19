@@ -21,26 +21,31 @@ export function evidence(entry){
  const staticRows=round.staticPlans.map(plan=>[plan.yaw+'°',plan.all[0],plan.visible[0],plan.watch[0],plan.trial[0],plan.dwell[0],
   plan.all[0]?(plan.dwell[0]*100/plan.all[0]).toFixed(1)+'%':'无分母',plan.dwell[0]?(plan.duration[0]/plan.dwell[0]).toFixed(1)+' 秒':'无分母'])
  const records=directionRows(round,rival,key).map(row=>[...row.slice(0,5),signed(row[5])])
+ const blockedAlt=candidates[rival].issues
  const desks=tablesFor(config)
  const distances=desks.map((desk,index)=>[`${index+1} · ${['RD280U','RD270Q','RD320U'][index]}`,desk.east.toFixed(2),desk.south.toFixed(2),facing(desk.turn),...survey(desk).margins.map(value=>value.toFixed(2)),desk.locked?'锁定':'可移'])
  return `<p>${entry.id}　·　${metric}　·　${entry.invalid?'位置已变，原单失效':entry.confirmed?'项目经理已确认试摆':entry.withdrawn?'已撤回，不执行':'草案，待确认'}</p>
  ${entry.source?`<p>依据 ${entry.source}。${entry.previous?'本次替代 '+entry.previous+'。':''}${entry.replacedBy?'已由 '+entry.replacedBy+' 替代。':''}离线文件不会自动更新。执行前请向项目经理核对当前有效编号，停用撤回或被替代的版本。</p>`:''}
  <h3>${result.title}</h3><p>${result.action} ${cost(round,ranking)}</p>
+ ${round.study?`<h3>Pi 辅助选址 · 朝南固定</h3>
+ <p>以原桌位为基准，正面至少 ${round.study.minimum} 次，优先背环可视。先${['保留原位','西移 0.50 m','东移 0.50 m'][round.study.winner]}，再按下表位置固定展示。以下转盘对照均在选定位置计算。</p>
+ ${table(['位置','桌心距西 m','正面','背环','未通行','判定'],round.study.results.map((row,index)=>[['原位','西移','东移'][index],row.east.toFixed(2),row.all?.front??'—',row.all?.rear??'—',row.fail??'—',row.issues.join('、')||(index===round.study.winner?'选定':'通过')]))}`:''}
  <h3>本轮搜索与限制</h3>
  <p>${settings}，${config.placement?'自定桌位':config.parallel?'三款并排':'三款错开'}，${config.parallel?'同屏内容':'分款展示'}。北东南西入场权重 ${config.inflow.join(' / ')}，背墙剔除后重分。主屏正面连续 ≥ ${config.front} 秒，背环 ≥ ${config.rear} 秒。每案 1,000 次模拟入场，近主桌 ${plans[0].all.nearby} 次，失败 ${round.fail} 次，仍保留在入场分母。</p>
  <p>${config.lock?'禁止加装转盘。':'允许加装转盘。'}正面至少 ${config.minimum} 次，其他每款正面损失不超过 ${config.cap} 次。角度 ${config.initial}°，每圈 ${config.period} 秒，支架归零。仅比较三种驱动，同分优先固定，精度改变排名时保守处理。</p>
  ${table(['候选','达标访次','加密复算','判定'],rows)}
  <h3>如果目标改变</h3>${table(['几何可视机会',...names,'建议'],reasons)}
  ${table(['对照款正面',...names],[['RD270Q',...plans.map(plan=>plan.all.second)],['RD320U',...plans.map(plan=>plan.all.third)]])}
- <h3>${names[rival]} 相对 A · ${metric}</h3>
+ ${blockedAlt.length?`<h3>受限对照</h3><p>${names[rival]} 不满足本轮的硬约束：${blockedAlt.join('；')}。仅保留其原始计算供复核，不作为推荐的替代方案，不折算采用后的得失。</p>`:
+ `<h3>${names[rival]} 相对 A · ${metric}</h3>
  <p>新增 ${delta.gains.length} 次，失去 ${delta.losses.length} 次，净变化 ${signed(delta.net)} 次。${delta.gains.length?'新增示例 #'+(delta.gains[0]+1)+'。':''}${delta.losses.length?'失去示例 #'+(delta.losses[0]+1)+'。':''}</p>
- ${table(['方向','入场','离场','A',names[rival],'净变'],records)}
+ ${table(['方向','入场','离场','A',names[rival],'净变'],records)}`}
  <h3>现场试摆单</h3>
  <p>12 × 8 米展位。以西北角为原点，向东和向南计米。三张桌各 1.40 × 0.80 米，桌面正向见表。主屏起始角相对桌面正向，0° 与桌同向。两款对照机为虚拟参照。</p>
  ${floorDiagram(desks,config.focusTable??0,fixtures(config))}
  ${table(['桌号及设备','心距西','心距北','桌朝向','边距北','边距东','边距南','边距西','锁位'],distances)}
  <p>单位米。图中标注第 ${(config.focusTable??0)+1} 桌。边距从该桌实际占地外缘至展位边界，沿途可能有物体，不能作为无障碍通道净宽。</p>
- <p>${entry.confirmed?best===0?`三张展桌保持原位，RD280U 固定在 ${config.initial}°，不加转盘。`:`桌位不动，主桌安装约 40 厘米直径、2.8 厘米高的转盘。移开键鼠。整机及底座从 ${config.initial}° 起${best===1?'顺时针':'逆时针'}旋转，${config.period} 秒一圈。`:'没有有效确认，请勿执行。'}</p>
+ <p>${entry.confirmed?best===0?`按表中桌位布置，RD280U 固定在 ${config.initial}°，不加转盘。`:`按表定位，主桌安装约 40 厘米直径、2.8 厘米高的转盘。移开键鼠。整机及底座从 ${config.initial}° 起${best===1?'顺时针':'逆时针'}旋转，${config.period} 秒一圈。`:'没有有效确认，请勿执行。'}</p>
  <p>现场复量展品、通道、转动包络和承重。确认供电、线缆防缠绕、急停、实物亮度和代码可读性。相近时段人工轮换复看，目标反向或有碰撞、堵口风险时停止试摆，回到固定方案重新评估。执行人 __________　复核 __________</p>
  <h3>独立参照 · 只转原装支架</h3>
  <p>同批来源和桌位，移除转盘，恢复键鼠。按 0.25 米网格统计近桌，启用兴趣抽样、减速与规则停留。观察或体验连续至少 5 秒才计，每款每访最多一次，停留率按该款近桌访次计算。</p>

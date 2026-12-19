@@ -1,11 +1,12 @@
 import {createStudio} from './studio.mjs'
-import {confirmRound,counterexample,decisionText,directionRows,labels,names,objectives,projectData,projectDefaults,rankRound} from './planner.mjs'
+import {confirmRound,counterexample,decisionText,directionRows,labels,names,objectives,projectData,projectDefaults,projectVersion,rankRound} from './planner.mjs'
 import {angleAt,fixed,sample} from './rotation.mjs'
 import {poseAt,sides} from './engine.mjs'
 import {choice,cost,documentFor,evidence} from './handoff.mjs'
 import {signed} from './decision.mjs'
 import {openEditor} from './editor.mjs'
 import {tablesFor} from './placement.mjs'
+import {installAssistant} from './assistant-ui.mjs'
 
 const get=id=>document.getElementById(id)
 const text=(id,value)=>get(id).textContent=value
@@ -47,7 +48,7 @@ function sync(){
  get('legend').hidden=!state.heat&&!state.cones
  text('legend',[state.heat?'橙色 · 累计经过':null,state.cones?'青色 · 正面　琥珀 · 背环方向':null].filter(Boolean).join('　'))
  const locked=!!replay||mode==='running'||!!editor
- for(const node of document.querySelectorAll('#stage button:not(#skip), #time, #conditions, #records, #place'))node.disabled=locked
+ for(const node of document.querySelectorAll('#stage button:not(#skip), #time, #conditions, #records, #place, #assistant'))node.disabled=locked
  get('skip').hidden=!replay
  holdButton.hidden=locked||!entry||!state.index
  toggle(state.playing)
@@ -97,7 +98,9 @@ function showPanel(){
  document.querySelectorAll('.steps span').forEach((item,index)=>item.classList.toggle('active',index===step))
  tell('')
  if(mode==='intro'){
-  panel.innerHTML=`<div class="client"><b>明基</b><div>品牌负责人<small>客户变更 · 情景演示</small></div></div>
+  panel.innerHTML=`<div class="homeBrand"><span>ReSpace 易场｜AI 商业空间体验仿真与陈列决策平台</span>
+   <p>让 AI 在虚拟空间里反复试错，帮你在现实世界里少走弯路。</p></div>
+   <div class="client"><b>明基</b><div>品牌负责人<small>客户变更 · 情景演示</small></div></div>
    <blockquote>程序员要看代码，也想让他们发现背面的灯环，要不要加个旋转展台？</blockquote>
    <p>${conditions()}</p><div class="intro">${action('solve','试排三种方案　→',true)}${action('free','跳过引导，自由设置')}
    <h3>这轮最看重什么？</h3>${goalButtons()}
@@ -127,6 +130,7 @@ function showPanel(){
  const comparison=round.plans[rival].all,base=round.plans[0].all
  const worst=directionRows(round,rival,key).sort((left,right)=>left[5]-right[5])[0]
  const risk=worst[5]<0?`${worst[0]}侧减少最多，少 ${-worst[5]} 次。`:'各来向均无净损失。'
+ const blockedAlt=candidates[rival].issues
  const active=history.find(item=>item.confirmed)
  const accepted=confirmed?`<div class="stamp"><b>已确认试摆 · ${choice(best)}</b><br>${entry.id}</div>`:
   active?`<p class="warn">当前有效单 ${active.id}。确认新方案会替代该单。</p>`:''
@@ -134,10 +138,11 @@ function showPanel(){
   <h1>${result.title}</h1><p>${result.action}</p>${confirmed?'':goalButtons()}
   <p class="muted">${metric} · 每千模拟入场，点方案看机位</p>${rows}
   ${candidates.some(item=>item.issues.length)?`<p class="warn">${candidates.filter(item=>item.issues.length).map(item=>'ABC'[item.index]+' '+item.issues.join('、')).join('。')}</p>`:''}
-  <h3>${names[rival]} 相对固定方案</h3>
+  ${blockedAlt.length?`<p class="warn">${names[rival]} 只作受限参照，不采用：${blockedAlt.join('；')}。</p>`:
+  `<h3>${names[rival]} 相对固定方案</h3>
   <p>正面 ${signed(comparison.front-base.front)} 次，背环 ${signed(comparison.rear-base.rear)} 次。${risk}</p>
   <div class="people"><button data-person="gains" ${delta.gains.length?'':'disabled'}>看新增 ${delta.gains.length} 次</button>
-   <button data-person="losses" ${delta.losses.length?'':'disabled'}>看失去 ${delta.losses.length} 次</button></div>
+   <button data-person="losses" ${delta.losses.length?'':'disabled'}>看失去 ${delta.losses.length} 次</button></div>`}
   <p class="muted">${cost(round,ranking)}</p>
   <div class="acts">${confirmed?action('export','下载已确认建议单　↓',true)+action('withdraw','撤回确认'):
    (best<0?action('edit','调整限制',true):action('approve',(active?'替换为方案 ':'确认试摆方案 ')+['A','B','C'][best],true))+action('again','再次回放')}
@@ -192,7 +197,7 @@ function newEntry(round,goal){
  history.push(entry)
  mode='results'
 }
-function run(next){
+function run(next,study=null){
  const configNext={...next,goal:stagedGoal}
  const input=projectData(configNext)
  if(layoutChanged(config,configNext))invalidateLayout()
@@ -223,6 +228,7 @@ function run(next){
    worker=null
    data=input
    config=configNext
+   if(study)round.study=study
    newEntry(round,stagedGoal)
    startReplay()
   }
@@ -403,6 +409,11 @@ window.onblur=()=>{if(hold)compare(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)toggle(false)})
 try{
  studio=createStudio(get('space'))
+ installAssistant({readProject:()=>({config}),adopt:({config:next,version,study})=>{
+  if(projectVersion(config)!==version)return tell('这份建议已过期，请重新试排。')
+  stagedGoal=1
+  run(next,study)
+ }})
  new ResizeObserver(()=>{studio.setSize();draw()}).observe(get('stage'))
  showPanel();sync();draw()
  requestAnimationFrame(tick)

@@ -47,11 +47,11 @@ export function floorDiagram(tables,selected=0,fixtures=[]){
  const dimensions=survey(tables[selected])
  const guides=dimensions.lines.map(([startX,startY,endX,endY],index)=>{
   const vertical=index%2===0
-  const east=vertical?Math.min(11.35,Math.max(.65,startX)):(startX+endX)/2
-  const south=vertical?(startY+endY)/2:startY-.09
+  const east=vertical?Math.min(11,Math.max(1,startX)):index===1?13.05:-1.05
+  const south=vertical?index===0?-.36:8.58:startY+.1
   return `<path d="M${startX} ${startY}L${endX} ${endY}" stroke="#bd4b20" stroke-width=".035"/>
    <circle cx="${startX}" cy="${startY}" r=".05" fill="#bd4b20"/><circle cx="${endX}" cy="${endY}" r=".05" fill="#bd4b20"/>
-   <text x="${east}" y="${south}" fill="#883a17" stroke="#fcfbf5" stroke-width=".065" paint-order="stroke">${cardinal[index]} ${dimensions.margins[index].toFixed(2)}</text>`
+   <text x="${east}" y="${south}" fill="#883a17">${cardinal[index]} ${dimensions.margins[index].toFixed(2)}</text>`
  }).join('')
- return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${catalog[selected].name} 桌边到四面边界，单位米" viewBox="-1 -0.6 14 9.2" style="max-width:540px;width:100%;display:block;margin:auto" text-anchor="middle" font-size=".25" font-family="system-ui"><rect width="12" height="8" fill="#f3f2ea" stroke="#183e36" stroke-width=".04"/>${fixtures.map(([east,south,wide,deep])=>`<rect x="${(east-wide/2)/4}" y="${(south-deep/2)/4}" width="${wide/4}" height="${deep/4}" fill="#c0b8aa"/>`).join('')}${rectangles}${guides}<text x="6" y="-.2">北 · 12 m</text><text x="6" y="8.4">南</text><text x="-.6" y="4">西</text><text x="12.6" y="4">东</text></svg>`
+ return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${catalog[selected].name} 桌边到四面边界，单位米" viewBox="-2.1 -1 16.2 10" style="max-width:760px;width:100%;display:block;margin:auto" text-anchor="middle" font-size=".36" font-family="system-ui"><rect width="12" height="8" fill="#f3f2ea" stroke="#183e36" stroke-width=".04"/>${fixtures.map(([east,south,wide,deep])=>`<rect x="${(east-wide/2)/4}" y="${(south-deep/2)/4}" width="${wide/4}" height="${deep/4}" fill="#c0b8aa"/>`).join('')}${guides}${rectangles}</svg>`
 }

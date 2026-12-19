@@ -5,6 +5,10 @@ export const projectDefaults={...defaultTrial,period:30,initial:0,lock:false,min
 export const names=['A · 固定','B · 顺时针','C · 逆时针']
 export const labels=['正面读码','背面灯环','正反都看','先背后正','同点两屏']
 export const objectives=labels.map((label,index)=>({label,key:keys[index],metric:measures[index]}))
+export function projectVersion(config){
+ const {wall,inflow,parallel,placement,front,rear,period,initial,minimum,cap,lock,price}=config
+ return 'RD—v1:'+JSON.stringify({wall,inflow,parallel,placement:placement??null,front,rear,period,initial,minimum,cap,lock,price})
+}
 export function validateProject(config){
  if(!config||typeof config.parallel!=='boolean'||typeof config.lock!=='boolean'||!Number.isInteger(config.goal)||!keys[config.goal])throw Error('项目或目标有误，请重选。')
  if(![config.minimum,config.cap].every(value=>Number.isInteger(value)&&value>=0&&value<=1000))throw Error('保底访次和损失上限须为 0 到 1,000 的整数。')
@@ -105,7 +109,8 @@ export function decisionText(round,ranking){
  if(best<0)return {title:'没有满足条件的方案',action:uncertain?'两档精度下最佳方案不同，原案也不合格。':'请核对锁定、正面保底和通行条件。保留原始计算，暂不执行。'}
  const title=best===0?'保留固定展台':`试摆${best===1?'顺时针':'逆时针'}转盘`
  const main=plans[best].all
- const action=best===0?`主桌不动，整机保持 ${config.initial}°。`:`主桌不动，整机从 ${config.initial}° 起每 ${config.period} 秒转一圈。`
+ const position=round.study?`主桌${['保留原位','西移 0.50 m','东移 0.50 m'][round.study.winner]}，桌心距西 ${round.study.results[round.study.winner].east.toFixed(2)} m`:'主桌不动'
+ const action=best===0?`${position}，整机保持 ${config.initial}°。`:`${position}，整机从 ${config.initial}° 起每 ${config.period} 秒转一圈。`
  const reason=uncertain?'两档精度的排序不同，暂保留原案。':best===0?
   (ranking.candidates[rival].issues.length?'转盘方案受到限制。':`固定达标 ${main[key]} 次，顺转 ${plans[1].all[key]} 次，逆转 ${plans[2].all[key]} 次。`):
   `原案 ${plans[0].all[key]} 次，试摆 ${main[key]} 次。`

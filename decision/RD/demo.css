@@ -108,3 +108,44 @@ th,td{border-bottom:1px solid var(--edge);padding:7px 9px}th:first-child,td:firs
  .caption button{padding:5px;font-size:13px}
  dialog{padding:17px 14px}.fields{gap:9px}#weights{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.homeBrand{padding:0 0 14px;border-bottom:1px solid var(--edge);margin-bottom:16px}
+.homeBrand span{font-size:14px;font-weight:700;color:var(--ink)}
+.homeBrand p{font-size:13px;margin:3px 0 0;color:var(--dim)}
+button.piOpen{color:var(--accent);border-color:#c5b6a2;background:#f9eee1;font-weight:650}
+.piDialog{padding:0;width:min(1240px,96vw);max-height:88dvh;overflow:hidden;background:#faf9f5}
+.piDialog[open]{display:flex;flex-direction:column}
+.piHead{border-bottom:1px solid var(--edge);padding:13px 22px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex:none}
+.piHead .label{margin:0;font-size:12px}.piHead h2{font-size:20px;margin:2px 0 0}
+.piHeadBtns{display:flex;gap:5px}.piHeadBtns button{border:1px solid var(--edge);font-size:13px;padding:5px 10px}
+.piBody{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(310px,.8fr);min-height:0;flex:1}
+.piView{position:relative;background:#dde3dd;min-height:0;overflow:hidden}
+#piSpace{display:block;width:100%;height:100%;min-height:430px}
+.candidateTabs{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:4px;justify-content:center}
+.candidateTabs button{background:#fcfbf5;border:1px solid #c8d4cc;font-size:14px;padding:5px 14px}
+.candidateTabs button[aria-pressed=true]{background:var(--dark);color:#fff}
+.piCanvasNote{position:absolute;bottom:12px;left:12px;right:12px;background:#153d36ed;color:#f5fbf3;padding:7px 10px;font-size:12px;border-radius:6px;text-align:center;margin:0}
+.piChat{padding:15px 20px;overflow-y:auto;min-height:0;border-left:1px solid var(--edge)}
+.piLog{max-height:150px;overflow-y:auto;margin-bottom:8px}
+.piEntry{margin-bottom:9px;font-size:14px}.piEntry b{display:block;color:var(--dim);font-size:12px;font-weight:600}
+.piEntry p{margin:2px 0;color:var(--ink)}.piEntry.user p{background:#edf2ea;padding:6px 9px;border-radius:7px;display:inline-block}
+.piResult{font-size:16px;font-weight:650;line-height:1.55;color:var(--ink);margin:5px 0;min-height:23px}
+.piPlaces table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}
+.piPlaces th,.piPlaces td{padding:6px 4px;border-bottom:1px solid var(--edge);white-space:nowrap}
+.piPlaces th:first-child,.piPlaces td:first-child{text-align:left}
+.piPlaces td:last-child{white-space:normal;text-align:right;max-width:120px;line-height:1.35}
+.piPlaces tr.chosen{font-weight:700;color:var(--accent)}
+.piExamples{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 5px}
+.piExamples button{font-size:12px;background:#edf3ed;border:1px solid #d1ddd4;min-height:29px;padding:4px 8px;white-space:normal}
+.piChat form label{font-size:13px;font-weight:650;display:block;margin-bottom:4px}
+.piChat textarea{display:block;width:100%;min-height:57px;padding:8px 10px;border:1px solid #a9bdb2;border-radius:7px;background:#fffefa;font:inherit;resize:vertical;color:var(--ink)}
+.piChat form .primary{margin-top:6px;min-height:39px;font-size:14px}
+.piChat pre{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;background:#ecf1eb;border-radius:6px;padding:9px;max-height:175px;overflow:auto;line-height:1.5;color:#274b40}
+.piChat details{margin:3px 0}.piChat summary{font-size:12px;padding:7px 0;font-weight:500}
+@media(max-width:900px){
+ .piDialog{width:96vw;max-height:93dvh;overflow:auto}
+ .piHead{padding:10px 12px}.piHead h2{font-size:17px}.piHeadBtns button{font-size:12px;padding:4px 7px}
+ .piBody{display:flex;flex-direction:column;overflow-y:auto}
+ .piView{height:300px;flex:none}#piSpace{min-height:300px;height:100%}
+ .piChat{border-left:0;border-top:1px solid var(--edge);overflow:visible;padding:12px 15px}
+ .piLog{max-height:110px}
+}
