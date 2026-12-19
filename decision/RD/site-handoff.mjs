@@ -3,7 +3,7 @@ import {goals,footprint,itemBy,productsOf} from './site.mjs'
 const directions=['北','东','南','西']
 const orientations=['南','东','北','西']
 const faces=['正面','右面','背面','左面']
-const modes={fixed:'固定',turn:'四向换向比较',level:'固定台高比较',pingpong:'往复停转',lift:'升降展示',light:'灯光联动'}
+const modes={fixed:'固定',turn:'单向旋转 / 四向对照',level:'固定台高比较',pingpong:'往复停转',lift:'升降展示',light:'灯光联动'}
 const shapeLabel=site=>site.shape==='L'?`L 形单层，缺口起点距西 ${number(site.notch.east)} m、缺口深度 ${number(site.notch.south)} m`:'矩形单层'
 const oneLine=value=>String(value??'').replace(/[\r\n\t]+/g,' ').trim()
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))
@@ -11,6 +11,7 @@ const number=value=>Number(value).toFixed(2)
 const strategyNote=item=>{
  const p=item.presentation
  if(!p)return ''
+ if(p.mode==='turn')return `，方向 ${p.direction===1?'顺时针':'逆时针'}、起始角度 ${number(p.initial)}°、周期 ${number(p.period)} 秒`
  if(p.mode==='pingpong')return `，中心角 ${number(p.center)}°、摆幅 ${number(p.maxAngle)}°、周期 ${number(p.period)} 秒、停驻 ${number(p.pause)} 秒、连续阈值 ${number(p.threshold)} 秒`
  if(p.mode==='lift')return `，${number(p.low)}–${number(p.high)} m、上升 ${number(p.rise)} 秒、高位 ${number(p.dwell)} 秒、下降 ${number(p.fall)} 秒、低位 ${number(p.wait)} 秒、连续阈值 ${number(p.threshold)} 秒`
  if(p.mode==='light')return `，目标距西/北 ${number(item.targetEast)} / ${number(item.targetSouth)} m、${p.stops.map(stop=>`${number(stop.angle)}°/${number(stop.seconds)} 秒`).join('、')}、光束 ${number(p.beam)}°、强度 ${number(p.intensity)}%`

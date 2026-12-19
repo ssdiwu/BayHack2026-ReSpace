@@ -192,6 +192,13 @@ test('动态展示参数进入现场单',()=>{
  assert.match(report,/往复停转/)
  assert.match(report,/周期 20\.00 秒/)
 })
+test('单向旋转现场单列出方向、起始角度与周期',()=>{
+ const site=blindSite()
+ site.items[1].presentation={mode:'turn',direction:-1,initial:30,period:60}
+ const report=siteHandoff(site,studySite(site),'SITE-TURN-1')
+ assert.match(report,/单向旋转 \/ 四向对照/)
+ assert.match(report,/方向 逆时针、起始角度 30\.00°、周期 60\.00 秒/)
+})
 test('灯具作为场景物料保留目标点与时间参数',()=>{
  const site=blindSite()
  site.items.push({id:'light-a',name:'轨道灯',kind:'light',east:7,south:4,width:.18,depth:.18,height:2.4,turn:0,face:0,mode:'light',alt:2.4,parent:'',locked:false,targetEast:5,targetSouth:2,beam:35,intensity:70,color:'#fff1d6',presentation:{mode:'light',stops:[{angle:0,seconds:3}]}})
