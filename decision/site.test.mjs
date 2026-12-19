@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blankSite,studySite,validateSite,revise,comparison,productsOf} from './RD/site.mjs'
+import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint} from './RD/site.mjs'
+import {siteHandoff} from './RD/site-handoff.mjs'
 
 function blindSite(){
  const site=blankSite()
@@ -54,4 +55,60 @@ test('封闭边与零来向保留离场分母',()=>{
  assert.equal(result.batch.length,1000)
  assert.equal(result.batch.filter(trip=>trip.from===1).length,0)
  assert.ok(result.batch.some(trip=>trip.to===1))
+})
+test('不承载在展台上的展品也可试排',()=>{
+ const site=blindSite()
+ site.items=site.items.filter(item=>item.kind==='product')
+ site.items[0].parent=''
+ const result=studySite(site)
+ assert.equal(result.best,1)
+ assert.equal(result.rows[0].metrics.counts['pot-a'].hits.length,1000)
+})
+test('共享现场单列出旋转后的四边距、限制、来向与全部物料信息',()=>{
+ const site=blindSite()
+ site.name='春山 <展馆> & "器物"'
+ site.items[1].name='蓝壶 <壹> & "青"'
+ site.items[1].turn=90
+ const result=studySite(site),report=siteHandoff(site,result,'SITE-ROTATE-1')
+ assert.match(report,/春山 <展馆> & "器物"/)
+ assert.match(report,/蓝壶 <壹> & "青"/)
+ assert.match(report,/尺寸 0\.65 × 0\.45 × 0\.70 m/)
+ assert.match(report,/占地 0\.45 × 0\.65 m；四边距北\/东\/南\/西到矩形场地边界 1\.68 \/ 6\.78 \/ 3\.67 \/ 1\.77 m/)
+ assert.match(report,/权重 35 · 入场/)
+ assert.match(report,/主品可视保底 0 次/)
+ assert.match(report,/保护对象损失上限 0 次/)
+ assert.match(report,/眼高 1\.55 m；观察距离 3\.00 m；重点面夹角 ±65\.00°/)
+ for(const name of ['杉木台','蓝壶 <壹> & "青"','青屏'])assert.ok(report.includes(name))
+})
+test('用户名称拒绝控制字符，保留引号和实体字符作为纯文本',()=>{
+ const site=blindSite()
+ site.name='铺面 & "甲" <北>'
+ site.items[1].name='壶 & "乙" <青>'
+ assert.doesNotThrow(()=>validateSite(site,true))
+ site.items[1].name='壶\n<script>'
+ assert.throws(()=>validateSite(site,true))
+})
+test('已锁定物件不能改字段，已锁定展品阻止承载展具移动或转向',()=>{
+ const site=blindSite(),locked=structuredClone(site)
+ locked.items[1].locked=true
+ const changed=structuredClone(locked);changed.items[1].width+=.1
+ assert.throws(()=>applyProjectDraft(locked,changed),/蓝壶 已锁定/)
+ for(const property of ['east','south','turn','height']){
+  const draft=structuredClone(locked)
+  draft.items[0][property]=property==='turn'?90:draft.items[0][property]+.1
+  assert.throws(()=>applyProjectDraft(locked,draft),/蓝壶 已锁定/)
+ }
+})
+test('承载展具移动或转向同步带动未锁定展品',()=>{
+ const site=blindSite(),moved=structuredClone(site)
+ moved.items[0].east+=.5
+ const next=applyProjectDraft(site,moved)
+ assert.equal(next.items[1].east,2.5)
+ assert.equal(next.items[1].south,2)
+ const turned=structuredClone(site)
+ turned.items[0].turn=90
+ const rotated=applyProjectDraft(site,turned)
+ assert.equal(rotated.items[1].turn,90)
+ assert.deepEqual([rotated.items[1].east,rotated.items[1].south],[2,2])
+ assert.ok(footprint(rotated,rotated.items[1]).left>=footprint(rotated,rotated.items[0]).left)
 })
