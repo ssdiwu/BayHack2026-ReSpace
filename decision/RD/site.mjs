@@ -26,7 +26,7 @@ export const fixtureKinds=new Set(['barrier','light',...supportKinds])
 export const faces=['正面','右面','背面','左面']
 export const goals=['主品可视最多','提高最弱款可视量','至少两件可视最多']
 export const isProduct=item=>!fixtureKinds.has(item.kind)
-export const blankSite=()=>({name:'',width:10,depth:7,edges:Array.from({length:4},()=>({open:true,weight:1})),items:[],main:'',protect:'',goal:0,minimum:0,loss:0,eye:1.55,reach:3,angle:65})
+export const blankSite=()=>({name:'',width:10,depth:7,shape:'rectangle',notch:{east:6,south:3},edges:Array.from({length:4},()=>({open:true,weight:1})),items:[],main:'',protect:'',goal:0,minimum:0,loss:0,eye:1.55,reach:3,angle:65})
 export const rounded=value=>Math.round(value*1e6)/1e6
 export const itemBy=(site,id)=>site.items.find(item=>item.id===id)
 export const productsOf=site=>site.items.filter(isProduct)
@@ -48,11 +48,22 @@ export function footprint(site,item){
  const top=rounded(item.south-depth/2),bottom=rounded(item.south+depth/2)
  return {width,depth,left,right,top,bottom,margins:[top,rounded(site.width-right),rounded(site.depth-bottom),left]}
 }
+export function pointInSite(site,east,south){
+ if(!inside(east,0,site.width)||!inside(south,0,site.depth))return false
+ const shape=site.shape||'rectangle',notch=site.notch
+ return shape!=='L'||Boolean(notch&&!(east>notch.east&&south<notch.south))
+}
+export function areaInSite(site,area){
+ return [[area.left,area.top],[area.right,area.top],[area.left,area.bottom],[area.right,area.bottom]].every(([east,south])=>pointInSite(site,east,south))
+}
 const inside=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const integer=(value,max)=>Number.isInteger(value)&&inside(value,0,max)
 const named=text=>typeof text==='string'&&text.trim()&&text.length<=48&&!/[\u0000-\u001f\u007f]/.test(text)
 export function validateSite(site,ready=false){
  if(!site||!named(site.name)||![site.width,site.depth].every(value=>inside(value,2,50)))throw Error('填写项目名称，长宽各为 2 至 50 米。')
+ const shape=site.shape||'rectangle'
+ if(!['rectangle','L'].includes(shape))throw Error('异形场地的形状无效。')
+ if(shape==='L'&&(!site.notch||!inside(site.notch.east,2,site.width-.01)||!inside(site.notch.south,.5,site.depth-2)))throw Error('异形场地的缺口参数无效。')
  if(!Array.isArray(site.edges)||site.edges.length!==4||site.edges.some(edge=>!edge||typeof edge.open!=='boolean'||!integer(edge.weight,10000)))throw Error('逐边填写 0 到 10000 的整数权重。')
  if(!site.edges.some(edge=>edge.open&&edge.weight>0))throw Error('至少开放一边并给它正的来向权重。')
  if(!Array.isArray(site.items)||new Set(site.items.map(item=>item.id)).size!==site.items.length)throw Error('物料编号重复或清单损坏。')
@@ -68,7 +79,7 @@ export function validateSite(site,ready=false){
   }
   if(item.kind==='light')validateLight(item,site)
   const area=footprint(site,item)
-  if(area.margins.some(value=>value<0))throw Error(`${item.name} 超出场地，请调整中心或尺寸。`)
+  if(area.margins.some(value=>value<0)||!areaInSite(site,area))throw Error(`${item.name} 超出场地，请调整中心或尺寸。`)
   if(item.parent){
    const table=itemBy(site,item.parent)
    if(!supportKinds.has(table?.kind))throw Error('承载展台不存在。请先选择展台或落地。')
@@ -162,7 +173,7 @@ function demand(site,grid){
 function routeField(site,grid,batch){
  const {cols,rows,positions}=grid
  const solids=site.items.filter(item=>!item.parent).map(item=>footprint(site,item))
- const blocked=positions.map(([east,south])=>solids.some(area=>east>area.left-.25&&east<area.right+.25&&south>area.top-.25&&south<area.bottom+.25))
+ const blocked=positions.map(([east,south])=>!pointInSite(site,east,south)||solids.some(area=>east>area.left-.25&&east<area.right+.25&&south>area.top-.25&&south<area.bottom+.25))
  const graph=positions.map((_,node)=>{
   if(blocked[node])return []
   const column=node%cols,row=Math.floor(node/cols),neighbors=[]

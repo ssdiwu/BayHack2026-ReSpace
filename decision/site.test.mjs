@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint} from './RD/site.mjs'
+import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint,pointInSite} from './RD/site.mjs'
 import {siteHandoff,siteHandoffHtml} from './RD/site-handoff.mjs'
 import {ceramicCase} from './RD/tile-case.mjs'
 
@@ -56,6 +56,24 @@ test('封闭边与零来向保留离场分母',()=>{
  assert.equal(result.batch.length,1000)
  assert.equal(result.batch.filter(trip=>trip.from===1).length,0)
  assert.ok(result.batch.some(trip=>trip.to===1))
+})
+test('L 形场地拒绝缺口物料并让通行结果真实变化',()=>{
+ const site=blindSite()
+ site.width=10;site.depth=7;site.shape='L';site.notch={east:6,south:3}
+ site.items[2].east=2;site.items[2].south=5
+ assert.equal(pointInSite(site,8,1),false)
+ assert.equal(pointInSite(site,5,1),true)
+ assert.doesNotThrow(()=>validateSite(site,true))
+ const lResult=studySite(site)
+ const rectangle=structuredClone(site);rectangle.shape='rectangle'
+ const rectangleResult=studySite(rectangle)
+ assert.ok(lResult.rows[0].metrics.fail>rectangleResult.rows[0].metrics.fail)
+ const invalid=structuredClone(site);invalid.items[2].east=8;invalid.items[2].south=1
+ assert.throws(()=>validateSite(invalid,true),/超出场地/)
+ const report=siteHandoffHtml(site,lResult,'SITE-L-1')
+ assert.match(report,/L 形单层/)
+ assert.match(report,/缺口起点距西 6\.00 m、缺口深度 3\.00 m/)
+ assert.match(report,/L 形场地的四边距/)
 })
 test('不承载在展台上的展品也可试排',()=>{
  const site=blindSite()
