@@ -5,6 +5,7 @@
   <h1>在进场前，先试一遍。</h1>
   <p>让 AI 在虚拟空间里反复试错，帮你在现实世界里少走弯路。</p>
   <div class="projects">
+   <button id="openBlank"><div class="blankCover">＋</div><span>00　从空白开始　/　用户自建项目</span><strong>新建空白场地　↗</strong><small>自己输入场地、物料、展示面和本轮目标</small></button>
    <button id="openRD"><img id="rdCover" alt=""><span>01　消费电子　/　开发者体验区</span><strong>明基 RD 系列　↗</strong><small>同一批访客，固定展示和转台哪种更合适？</small></button>
    <button id="openTea"><img id="teaCover" alt=""><span>02　工艺器物　/　茶器巡展</span><strong>山月集　↗</strong><small>隔屏挡住了视线。展台需要再高一点吗？</small></button>
   </div>
@@ -26,4 +27,12 @@
   <aside><div id="teaPanel"></div><p id="teaMessage" role="status"></p></aside>
  </main>
  <dialog id="teaDialog" aria-labelledby="teaHeading"><div class="bar"><h2 id="teaHeading"></h2><button id="teaClose">关闭</button></div><div id="teaBody"></div></dialog>
+</div>
+<div id="blankApp" class="preparing">
+ <header><button class="brand" id="blankBack">‹ 项目</button><div class="project">新建空白场地 <span>/</span> 用户自建项目</div><nav><button id="blankSave">保存原案</button><button id="blankLoad">读取原案</button><button id="blankReset">清空</button></nav></header>
+ <main>
+  <section id="blankStage"><canvas id="blankSpace" aria-label="自建项目三维场景"></canvas><div class="camera"><button data-blank-view="plan">全场</button><button data-blank-view="detail">主品</button></div><div class="caption"><div><strong id="blankTitle">还没有场地</strong><span id="blankNote"></span></div></div></section>
+  <aside><div id="blankPanel"></div><p id="blankMessage" role="status"></p></aside>
+ </main>
+ <dialog id="blankDialog" aria-labelledby="blankHeading"><div class="bar"><h2 id="blankHeading"></h2><button id="blankClose">关闭</button></div><div id="blankBody"></div></dialog>
 </div>

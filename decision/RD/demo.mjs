@@ -8,6 +8,7 @@ import {openEditor} from './editor.mjs'
 import {tablesFor} from './placement.mjs'
 import {installAssistant} from './assistant-ui.mjs'
 import {installProjects,saveProject,loadProject} from './projects.mjs'
+import {installBlank} from './site-ui.mjs'
 
 const get=id=>document.getElementById(id)
 const text=(id,value)=>get(id).textContent=value
@@ -437,7 +438,7 @@ try{
  tell(error.message)
 }
 let resumePlayback=false
-installProjects({
+ const projectNavigation=installProjects({
  cover(){studio.draw(data,{...state,view:'product'},fixed)},
  visible(active){
   if(!active){
@@ -448,3 +449,5 @@ installProjects({
   }
  }
 })
+const blankNavigation=installBlank({openHub:()=>projectNavigation.open(get('hub'))})
+get('openBlank').onclick=()=>blankNavigation.open()

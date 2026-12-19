@@ -1,0 +1,255 @@
+import {intercepted} from './engine.mjs'
+import {facing} from './placement.mjs'
+
+export const library=[
+ ['product','自定义展品',.65,.45,.7],
+ ['table','展台 / 展桌',1.5,.85,.8],
+ ['barrier','隔板 / 障碍物',1.8,.15,1.65],
+ ['monitor','RD280U',.61,.25,.59],
+ ['pot','青瓷执壶',.46,.30,.42],
+ ['cup','陶杯',.30,.30,.27],
+ ['burner','香炉',.38,.38,.24],
+ ['caddy','漆罐',.31,.31,.32],
+ ['cabinet','自定义展柜',1.2,.6,1.1]
+]
+export const strategies={fixed:'固定',turn:'比较四个朝向',level:'比较台高'}
+export const faces=['正面','右面','背面','左面']
+export const goals=['主品可视最多','提高最弱款可视量','至少两件可视最多']
+export const isProduct=item=>!['barrier','table'].includes(item.kind)
+export const blankSite=()=>({name:'',width:10,depth:7,edges:Array.from({length:4},()=>({open:true,weight:1})),items:[],main:'',protect:'',goal:0,minimum:0,loss:0,eye:1.55,reach:3,angle:65})
+export const rounded=value=>Math.round(value*1e6)/1e6
+export const itemBy=(site,id)=>site.items.find(item=>item.id===id)
+export const productsOf=site=>site.items.filter(isProduct)
+export const effectiveFace=item=>(item.turn+item.face)%360
+export const surface= (site,item)=>itemBy(site,item.parent)?.height??0
+export function footprint(site,item){
+ const width=item.turn%180?item.depth:item.width,depth=item.turn%180?item.width:item.depth
+ const left=rounded(item.east-width/2),right=rounded(item.east+width/2)
+ const top=rounded(item.south-depth/2),bottom=rounded(item.south+depth/2)
+ return {width,depth,left,right,top,bottom,margins:[top,rounded(site.width-right),rounded(site.depth-bottom),left]}
+}
+const inside=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
+const integer=(value,max)=>Number.isInteger(value)&&inside(value,0,max)
+const named=text=>typeof text==='string'&&text.trim()&&text.length<=48
+export function validateSite(site,ready=false){
+ if(!site||!named(site.name)||![site.width,site.depth].every(value=>inside(value,2,50)))throw Error('填写项目名称，长宽各为 2 至 50 米。')
+ if(!Array.isArray(site.edges)||site.edges.length!==4||site.edges.some(edge=>!edge||typeof edge.open!=='boolean'||!integer(edge.weight,10000)))throw Error('逐边填写 0 到 10000 的整数权重。')
+ if(!site.edges.some(edge=>edge.open&&edge.weight>0))throw Error('至少开放一边并给它正的来向权重。')
+ if(!Array.isArray(site.items)||new Set(site.items.map(item=>item.id)).size!==site.items.length)throw Error('物料编号重复或清单损坏。')
+ const occupied=[]
+ for(const item of site.items){
+  if(typeof item.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(item.id)||!named(item.name)||!library.some(([key])=>key===item.kind))throw Error('请检查物料名称、编号和类别。')
+  if(typeof item.locked!=='boolean'||typeof item.parent!=='string'||![item.turn,item.face].every(value=>[0,90,180,270].includes(value))||!Object.hasOwn(strategies,item.mode)||typeof item.mode!=='string')throw Error('物料朝向或展示方式无效。')
+  if(![item.east,item.south].every(Number.isFinite)||![item.width,item.depth].every(value=>inside(value,.01,50))||!inside(item.height,.01,12))throw Error('位置必须有效，宽深为 0.01 至 50 米，高度为 0.01 至 12 米。')
+  if(!isProduct(item)&&(item.parent||item.mode!=='fixed'))throw Error('展具只能落地固定，展品可选换向或台高。')
+  const area=footprint(site,item)
+  if(area.margins.some(value=>value<0))throw Error(`${item.name} 超出场地，请调整中心或尺寸。`)
+  if(item.parent){
+   const table=itemBy(site,item.parent)
+   if(table?.kind!=='table')throw Error('承载展台不存在。请先选择展台或落地。')
+   const base=footprint(site,table)
+   if(area.left<base.left||area.right>base.right||area.top<base.top||area.bottom>base.bottom)throw Error(`${item.name} 超出 ${table.name} 台面，请调整位置、尺寸或朝向。`)
+  }
+  if(item.mode==='level'){
+   if(!item.parent)throw Error('比较台高须先将展品放上展台。')
+   if(!inside(item.alt,.05,4)||item.alt===itemBy(site,item.parent).height)throw Error('备选台高为 0.05 至 4 米，且应与原台高不同。')
+  }
+  const hit=occupied.find(other=>other.parent===item.parent&&area.left<other.right&&area.right>other.left&&area.top<other.bottom&&area.bottom>other.top)
+  if(hit)throw Error(`${item.name} 与 ${hit.name} 重叠，请改位置或选择承载展台。`)
+  occupied.push({...area,parent:item.parent,name:item.name})
+ }
+ if(!integer(site.goal,2)||!integer(site.loss,1000)||!integer(site.minimum,1000)||!inside(site.eye,.5,2.5)||!inside(site.reach,.5,30)||!inside(site.angle,5,90))throw Error('请检查目标、底线、眼高、观察距离与角度。')
+ const products=productsOf(site)
+ if(site.main&&!products.some(item=>item.id===site.main)||site.protect&&site.protect!=='none'&&!products.some(item=>item.id===site.protect&&item.id!==site.main))throw Error('请重新选择有效的主品和保护对象。')
+ if(ready&&(!site.main||!site.protect))throw Error('请明确选择主品及保护对象，可选不保护。')
+ return site
+}
+export function revise(site,id,change){
+ const item=itemBy(site,id)
+ if(!item)throw Error('没有找到该物料。')
+ const children=site.items.filter(other=>other.parent===id)
+ if(item.locked&&(!change||Object.keys(change).some(key=>key!=='locked'&&change[key]!==item[key])))throw Error(`${item.name} 已锁定，请先解锁。`)
+ if(!change){
+  if(children.length)throw Error('还有展品放在此台上，请先移开或删除关联展品。')
+  const next={...site,items:site.items.filter(other=>other.id!==id)}
+  if(site.main===id){next.main='';next.protect=''}
+  if(site.protect===id)next.protect=''
+  return validateSite(next)
+ }
+ const updated={...item,...change,id,kind:item.kind}
+ const rotation=(updated.turn-item.turn)*Math.PI/180
+ const items=site.items.map(other=>{
+  if(other.id===id)return updated
+  if(other.parent!==id)return other
+  if(other.locked&&['east','south','turn','height'].some(key=>updated[key]!==item[key]))throw Error(`${other.name} 已锁定，不能随台移动、转向或调高。`)
+  const dx=other.east-item.east,dz=other.south-item.south
+  return {...other,east:rounded(updated.east+dx*Math.cos(rotation)+dz*Math.sin(rotation)),south:rounded(updated.south+dz*Math.cos(rotation)-dx*Math.sin(rotation)),turn:(other.turn+updated.turn-item.turn+360)%360}
+ })
+ return validateSite({...site,items})
+}
+
+function gridOf(site){
+ const pitch=Math.max(.25,Math.max(site.width,site.depth)/80)
+ const cols=Math.ceil(site.width/pitch),rows=Math.ceil(site.depth/pitch)
+ const positions=Array.from({length:cols*rows},(_,index)=>[(index%cols+.5)*site.width/cols,(Math.floor(index/cols)+.5)*site.depth/rows])
+ const edges=[0,1,2,3].map(side=>Array.from({length:side%2?rows:cols},(_,along)=>[along,along*cols+cols-1,(rows-1)*cols+along,along*cols][side]))
+ return {cols,rows,positions,edges}
+}
+function demand(site,grid){
+ let seed=507
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const pick=items=>items[Math.floor(random()*items.length)]
+ const open=site.edges.map((edge,index)=>edge.open?index:-1).filter(side=>side>=0)
+ const weights=site.edges.map(edge=>edge.open?edge.weight:0),sum=weights.reduce((left,right)=>left+right)
+ return Array.from({length:1000},(_,index)=>{
+  let ticket=random()*sum
+  const from=weights.findIndex(weight=>(ticket-=weight)<0),to=pick(open)
+  const source=pick(grid.edges[from]),dest=pick(grid.edges[to].filter(node=>node!==source))
+  return {id:index+1,from,to,source,dest}
+ })
+}
+function routeField(site,grid,batch){
+ const {cols,rows,positions}=grid
+ const solids=site.items.filter(item=>!item.parent).map(item=>footprint(site,item))
+ const blocked=positions.map(([east,south])=>solids.some(area=>east>area.left-.25&&east<area.right+.25&&south>area.top-.25&&south<area.bottom+.25))
+ const graph=positions.map((_,node)=>{
+  if(blocked[node])return []
+  const column=node%cols,row=Math.floor(node/cols),neighbors=[]
+  if(column>0)neighbors.push(node-1)
+  if(column<cols-1)neighbors.push(node+1)
+  if(row>0)neighbors.push(node-cols)
+  if(row<rows-1)neighbors.push(node+cols)
+  return neighbors.filter(next=>!blocked[next])
+ })
+ const trees=new Map(),queue=new Int32Array(positions.length)
+ function tree(dest){
+  if(trees.has(dest))return trees.get(dest)
+  const parent=new Int32Array(positions.length).fill(-1)
+  parent[dest]=dest;queue[0]=dest
+  let length=1
+  for(let index=0;index<length;index++){
+   const node=queue[index]
+   for(const neighbor of graph[node])if(parent[neighbor]<0){queue[length++]=neighbor;parent[neighbor]=node}
+  }
+  trees.set(dest,parent)
+  return parent
+ }
+ const routes=batch.map(({source,dest})=>{
+  if(blocked[source]||blocked[dest])return []
+  const parent=tree(dest)
+  if(parent[source]<0)return []
+  const path=[source]
+  while(path.at(-1)!==dest)path.push(parent[path.at(-1)])
+  return path
+ })
+ return routes
+}
+export function aim(site,item){
+ const angle=effectiveFace(item)*Math.PI/180
+ const normal=[Math.round(Math.sin(angle)),Math.round(Math.cos(angle))]
+ const distance=(item.face%180?item.width:item.depth)/2
+ return {point:[item.east+normal[0]*distance,surface(site,item)+item.height/2,item.south+normal[1]*distance],normal}
+}
+function observer(site,product){
+ const {point,normal}=aim(site,product),cosine=Math.cos(site.angle*Math.PI/180)
+ const obstacles=site.items.filter(item=>item.id!==product.id).map(item=>{
+  const area=footprint(site,item)
+  return {item,box:[item.east,surface(site,item)+item.height/2,item.south,area.width,item.height,area.depth]}
+ })
+ return ([east,south])=>{
+  const dx=east-point[0],dz=south-point[2],range=Math.hypot(dx,dz)
+  if(!range||range>site.reach)return '超出观察距离'
+  if(dx*normal[0]+dz*normal[1]<range*cosine-1e-9)return '在重点面角度外'
+  const hit=obstacles.find(({box})=>intercepted([east,site.eye,south],point,box))
+  return hit?`被${hit.item.name}遮挡`:'可视'
+ }
+}
+function evaluate(site,grid,batch,routes){
+ const counts={},products=productsOf(site),seen=new Uint16Array(batch.length)
+ for(const item of products){
+  const observe=observer(site,item)
+  const field=Uint8Array.from(grid.positions,position=>Number(observe(position)==='可视'))
+  const hits=new Int32Array(batch.length).fill(-1),bySide=[0,0,0,0]
+  let total=0
+  routes.forEach((path,index)=>{
+   const node=path.find(node=>field[node])
+   if(node===undefined)return
+   total++;hits[index]=node;seen[index]++;bySide[batch[index].from]++
+  })
+  counts[item.id]={hits,total,bySide}
+ }
+ return {counts,two:seen.filter(value=>value>=2).length,weak:Math.min(...products.map(item=>counts[item.id].total)),fail:routes.filter(route=>!route.length).length}
+}
+const signature=site=>JSON.stringify(site.items.filter(item=>!item.parent).map(item=>footprint(site,item)))
+export function studySite(site){
+ validateSite(site,true)
+ const grid=gridOf(site),batch=demand(site,grid),rows=[],rejected=[]
+ const initial=signature(site),originalRoutes=routeField(site,grid,batch)
+ function evaluateRow(config,label){
+  const routes=signature(config)===initial?originalRoutes:routeField(config,grid,batch)
+  const metrics=evaluate(config,grid,batch,routes)
+  const issues=[],base=rows[0]?.metrics??metrics
+  const main=metrics.counts[site.main].total
+  if(main<site.minimum)issues.push(`主品 ${main} 次，低于 ${site.minimum} 次`)
+  if(site.protect!=='none'){
+   const lost=base.counts[site.protect].total-metrics.counts[site.protect].total
+   if(lost>site.loss)issues.push(`保护对象净减 ${lost} 次，超过 ${site.loss} 次`)
+  }
+  if(metrics.fail>base.fail||metrics.fail===batch.length)issues.push(`未通行 ${metrics.fail} 次，原案 ${base.fail} 次`)
+  rows.push({config,label,metrics,issues})
+ }
+ evaluateRow(site,'保留原案')
+ const levels=new Set()
+ for(const item of productsOf(site)){
+  if(item.mode==='fixed')continue
+  const attempt=(label,change)=>{
+   let candidate
+   try{candidate=change()}catch(error){rejected.push({label,reason:error.message});return}
+   evaluateRow(candidate,label)
+  }
+  if(item.mode==='turn'){
+   for(const turn of [0,90,180,270])if(turn!==item.turn)attempt(`${item.name} 朝${facing(turn)}`,()=>revise(site,item.id,{turn}))
+  }else{
+   const table=itemBy(site,item.parent),key=table.id+':'+item.alt
+   if(levels.has(key))continue
+   levels.add(key)
+   attempt(`${table.name} 调至 ${item.alt} m`,()=>{
+    const items=site.items.map(other=>other.parent===table.id&&other.mode==='level'&&other.alt===item.alt?{...other,alt:table.height}:other)
+    return revise({...site,items},table.id,{height:item.alt})
+   })
+  }
+ }
+ return rankSite({grid,batch,rows,rejected},site.goal)
+}
+export function rankSite(result,goal){
+ if(!integer(goal,2))throw Error('目标不可用。')
+ let best=-1
+ const rows=result.rows.map(row=>({...row,config:{...row.config,goal},score:[row.metrics.counts[row.config.main].total,row.metrics.weak,row.metrics.two][goal]}))
+ rows.forEach((row,index)=>{if(!row.issues.length&&(best<0||row.score>rows[best].score))best=index})
+ return {...result,rows,goal,best}
+}
+export function comparison(result,index){
+ const {grid,batch,rows}=result,base=rows[0],candidate=rows[index],site=base.config
+ const items=productsOf(site).map(item=>{
+  const before=base.metrics.counts[item.id],after=candidate.metrics.counts[item.id]
+  const gain=[],loss=[]
+  for(let visit=0;visit<batch.length;visit++){
+   if(before.hits[visit]<0&&after.hits[visit]>=0)gain.push(visit)
+   if(before.hits[visit]>=0&&after.hits[visit]<0)loss.push(visit)
+  }
+  return {item,before,after,gain,loss}
+ })
+ const focus=items.find(row=>row.item.id===site.main)
+ const changed=[focus,...items].find(row=>row.gain.length||row.loss.length)??focus
+ const visit=changed.gain[0]??changed.loss[0]??changed.after.hits.findIndex(node=>node>=0)
+ let witness=null
+ if(visit>=0){
+  const node=Math.max(changed.before.hits[visit],changed.after.hits[visit]),position=grid.positions[node]
+  const candidateItem=itemBy(candidate.config,changed.item.id)
+  const observations=[observer(site,changed.item)(position),observer(candidate.config,candidateItem)(position)]
+  const from=changed.after.hits[visit]>=0?candidate.config:site
+  const path=routeField(from,grid,[batch[visit]])[0].map(cell=>grid.positions[cell])
+  witness={visit:visit+1,position,observations,path,item:changed.item,point:aim(from,itemBy(from,changed.item.id)).point,source:from===site?'原案':'预览'}
+ }
+ return {items,focus,witness}
+}

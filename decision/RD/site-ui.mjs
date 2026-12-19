@@ -1,0 +1,96 @@
+import * as THREE from 'three'
+import {box,group,material,part} from './displays.mjs'
+import {blankSite,library,strategies,faces,goals,isProduct,validateSite,revise,studySite,rankSite,comparison,footprint,itemBy,productsOf} from './site.mjs'
+
+const get=id=>document.getElementById(id),fmt=value=>Number(value).toFixed(2)
+const clone=value=>structuredClone(value)
+const option=(items,value)=>items.map(([key,label])=>`<option value="${key}" ${String(key)===String(value)?'selected':''}>${label}</option>`).join('')
+const field=(name,label,html)=>`<label>${label}${html}</label>`
+const input=(name,value,step='.01')=>`<input name="${name}" type="number" step="${step}" value="${value}" required>`
+const freshItem=(kind,index)=>{const row=library.find(item=>item[0]===kind)||library[0];return {id:`item-${Date.now().toString(36)}-${index}`,name:row[1],kind,east:2+index*.8,south:2+index*.65,width:row[2],depth:row[3],height:row[4],turn:0,face:0,mode:isProduct({kind})?'turn':'fixed',alt:row[4],parent:'',locked:false}}
+function renderer(canvas){
+ const gl=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true}),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.05,100)
+ gl.shadowMap.enabled=true;scene.background=new THREE.Color('#dfe5df')
+ const sun=new THREE.DirectionalLight('#fff4dc',2.3);sun.position.set(-5,10,6);sun.castShadow=true;scene.add(sun,new THREE.HemisphereLight('#f7fff9','#879a92',1.2))
+ let root
+ function draw(site,result,view='plan'){
+  root?.removeFromParent();root=group(scene)
+  const floor=box(root,'#e7dfce',site.width/2,-.08,site.depth/2,site.width,.16,site.depth,.04)
+  floor.receiveShadow=true
+  for(const item of site.items){
+   const area=footprint(site,item),node=group(root,item.east,0,item.south),tone=item.kind==='barrier'?'#7e6655':item.kind==='table'?'#76513c':'#5d8d7a'
+   const body=box(node,tone,0,item.height/2,0,area.width,item.height,area.depth,.03)
+   body.castShadow=true
+   if(isProduct(item)){const marker=box(node,'#d9b667',0,item.height+.012,0,Math.min(.28,area.width*.5),.025,Math.min(.18,area.depth*.5),.01);marker.rotation.y=item.turn*Math.PI/180}
+  }
+  if(result?.batch){
+   const lineMat=new THREE.LineBasicMaterial({color:'#1f6b5d',transparent:true,opacity:.6})
+   for(const route of result.routes.slice(0,35)){
+    if(route.length<2)continue
+    const points=route.map(node=>{const p=result.grid.positions[node];return new THREE.Vector3(p[0],.02,p[1])})
+    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),lineMat))
+   }
+  }
+  const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight),scale=Math.min(1.6,devicePixelRatio||1)
+  gl.setSize(width*scale,height*scale,false);camera.aspect=width/height
+  if(view==='detail'){const item=itemBy(site,site.main)||site.items.find(isProduct)||site.items[0];camera.position.set(item.east+2.8,Math.max(1.8,item.height+1),item.south+2.8);camera.lookAt(item.east,item.height*.55,item.south)}
+  else{const distance=Math.max(site.width,site.depth)*1.05;camera.position.set(site.width/2+distance*.72,distance*.78,site.depth/2+distance*.72);camera.lookAt(site.width/2,0,site.depth/2)}
+  camera.updateProjectionMatrix();gl.render(scene,camera)
+ }
+ return {draw}
+}
+export function installBlank({openHub}){
+ const app=get('blankApp'),hub=get('hub'),panel=get('blankPanel'),dialog=get('blankDialog'),body=get('blankBody')
+ let site=blankSite(),stage=renderer(get('blankSpace')),result=null,view='plan',saved=null,confirmation=''
+ const message=text=>get('blankMessage').textContent=text
+ const show=(title,html)=>{get('blankHeading').textContent=title;body.innerHTML=html;dialog.showModal()}
+ const refresh=()=>{const main=itemBy(site,site.main);get('blankTitle').textContent=site.name||'用户自建项目';get('blankNote').textContent=main?`${main.name} · ${site.width} × ${site.depth} m`:'输入场地与物料';stage.draw(site,result,view)}
+ function editor(){
+  const products=productsOf(site),tables=site.items.filter(item=>item.kind==='table')
+  show('场地与物料',`<form id="blankForm">
+   <div class="fields">${field('name','项目名称',`<input name="name" value="${site.name}" maxlength="48" required>`)}${field('goal','本轮目标',`<select name="goal">${option(goals.map((label,index)=>[index,label]),site.goal)}</select>`)}${field('main','主品',`<select name="main">${option(products.map(item=>[item.id,item.name]),site.main)}</select>`)}${field('protect','保护对象',`<select name="protect">${option([['none','不保护'],...products.filter(item=>item.id!==site.main).map(item=>[item.id,item.name])],site.protect)}</select>`)}</div>
+   <div class="fields">${field('width','场地宽 · m',input('width',site.width))}${field('depth','场地深 · m',input('depth',site.depth))}${field('eye','观察眼高 · m',input('eye',site.eye))}${field('minimum','主品可视保底',input('minimum',site.minimum,'1'))}${field('loss','保护对象最多损失',input('loss',site.loss,'1'))}</div>
+   <fieldset><legend>四边开放与来向权重</legend><div class="fields">${[0,1,2,3].map(index=>field('edge'+index,['北','东','南','西'][index],`<select name="open${index}">${option([[1,'开放'],[0,'封闭']],site.edges[index].open?1:0)}</select>${input('weight'+index,site.edges[index].weight,'1')}`)).join('')}</div></fieldset>
+   <fieldset><legend>物料清单</legend><div id="blankItems">${site.items.map(item=>`<div class="itemCard"><div class="itemRow"><span><b>${item.name}</b><small>${item.kind} · ${item.id}</small></span><button type="button" data-remove="${item.id}">删除</button></div><div class="fields">${['name','east','south','width','depth','height'].map(key=>`<label>${key}<input data-item="${item.id}" data-key="${key}" type="${key==='name'?'text':'number'}" step=".01" value="${item[key]}" required></label>`).join('')}${!['table','barrier'].includes(item.kind)?`<label>承载展具<select data-item="${item.id}" data-key="parent"><option value="">落地</option>${tables.map(parent=>`<option value="${parent.id}" ${item.parent===parent.id?'selected':''}>${parent.name}</option>`).join('')}</select></label><label>展示方式<select data-item="${item.id}" data-key="mode">${option([['fixed','固定'],['turn','比较四个朝向'],['level','比较台高']],item.mode)}</select></label><label>备选台高 / m<input data-item="${item.id}" data-key="alt" type="number" step=".01" value="${item.alt}"></label>`:''}<label>朝向<select data-item="${item.id}" data-key="turn">${option([[0,'南'],[90,'东'],[180,'北'],[270,'西']],item.turn)}</select></label><label>重点面<select data-item="${item.id}" data-key="face">${option([[0,'正面'],[90,'右面'],[180,'背面'],[270,'左面']],item.face)}</select></label><label>锁定<select data-item="${item.id}" data-key="locked">${option([[0,'可调整'],[1,'锁定']],Number(item.locked))}</select></label></div></div>`).join('')||'<p>先添加一个展具和一个展品。</p>'}</div><div class="goal">${library.filter(([kind])=>['table','product','barrier','pot','caddy'].includes(kind)).map(([kind,label])=>`<button type="button" data-add="${kind}">＋ ${label}</button>`).join('')}</div></fieldset>
+   <p id="blankError" class="warn" role="alert"></p><button class="primary">应用场地与物料</button></form>`)
+  const form=get('blankForm')
+  form.onclick=event=>{
+   const add=event.target.closest('[data-add]'),remove=event.target.closest('[data-remove]')
+   if(add){
+    site.name=form.elements.name.value.trim();site.goal=Number(form.elements.goal.value);site.main=form.elements.main.value;site.protect=form.elements.protect.value
+    site.width=form.elements.width.valueAsNumber;site.depth=form.elements.depth.valueAsNumber;site.eye=form.elements.eye.valueAsNumber;site.minimum=form.elements.minimum.valueAsNumber;site.loss=form.elements.loss.valueAsNumber
+    site.edges=[0,1,2,3].map(index=>({open:form.elements[`open${index}`].value==='1',weight:form.elements[`weight${index}`].valueAsNumber}))
+    for(const item of site.items)for(const control of form.querySelectorAll(`[data-item="${item.id}"]`)){const key=control.dataset.key;item[key]=['name','parent','mode'].includes(key)?control.value:key==='locked'?control.value==='1':Number(control.value)}
+    site.items.push(freshItem(add.dataset.add,site.items.length));editor();return
+   }
+   if(remove){try{site=revise(site,remove.dataset.remove);editor()}catch(error){get('blankError').textContent=error.message}}
+  }
+  form.onsubmit=event=>{event.preventDefault();try{
+   const next=clone(site)
+   next.name=form.elements.name.value.trim();next.goal=Number(form.elements.goal.value);next.main=form.elements.main.value;next.protect=form.elements.protect.value
+   next.width=form.elements.width.valueAsNumber;next.depth=form.elements.depth.valueAsNumber;next.eye=form.elements.eye.valueAsNumber;next.minimum=form.elements.minimum.valueAsNumber;next.loss=form.elements.loss.valueAsNumber
+   next.edges=[0,1,2,3].map(index=>({open:form.elements[`open${index}`].value==='1',weight:form.elements[`weight${index}`].valueAsNumber}))
+   for(const item of next.items){
+    for(const control of form.querySelectorAll(`[data-item="${item.id}"]`)){
+     const key=control.dataset.key
+     item[key]=['name','parent','mode'].includes(key)?control.value:key==='locked'?control.value==='1':Number(control.value)
+    }
+   }
+   validateSite(next);site=next;result=null;dialog.close();render();message('原案已更新，修改物料或场地后必须重新试排。')
+  }catch(error){get('blankError').textContent=error.message}}
+ }
+ function render(){
+  const main=itemBy(site,site.main),products=productsOf(site)
+  panel.innerHTML=`<div class="label">用户自建项目　/　${site.items.length} 件物料</div><blockquote>${site.name?'先定义目标，再让同一批访客走过不同摆法。':'从空白场地开始，先添加展具和展品。'}</blockquote>
+   <p>${site.width} × ${site.depth} m　·　${site.edges.filter(edge=>edge.open).length} 面开放　·　${main?`主品 ${main.name}`:'未选主品'}</p>
+   ${result?`${confirmation?`<div class="stamp">已确认试摆 · ${confirmation}</div>`:''}<h1>${result.best>=0?result.rows[result.best].label:'没有满足限制的方案'}</h1><p>${result.best>=0?`原案 ${result.rows[0].score} → 建议 ${result.rows[result.best].score} 次。${result.rows[result.best].issues.join('、')||'通过本轮限制。'}`:'不放宽限制，请调整底线或保护对象。'}</p>${result.rows.map((row,index)=>`<button class="compare ${index===result.best?'current':''}" data-row="${index}"><span>${row.label}</span><span class="track"><i style="width:${100*row.score/Math.max(1,...result.rows.map(item=>item.score))}%"></i></span><b>${row.score}</b><em>${row.issues.length?'受限':index===result.best?'建议':'通过'}</em></button>`).join('')}<div class="acts">${result.best>=0&&!confirmation?`<button data-action="witness">看实际视点</button><button data-action="approve" class="primary">确认建议并导出</button>`:confirmation?'<button data-action="withdraw">撤回确认</button>':''}<button data-action="edit">修改项目</button></div>`:`<p>建议流程：添加展具 → 添加展品 → 选择主品和保护对象 → 开始试排。</p><div class="acts"><button data-action="edit" class="primary">配置空白场地</button>${products.length?'<button data-action="run">开始试排</button>':''}</div>`}
+   <p class="muted">只计算固定、换向和台高候选。未接灯光、升降过程和真实注视。${site.items.some(item=>item.mode==='turn')?'展品朝向已进入候选。':''}</p>`
+  refresh()
+ }
+ function apply(){
+  try{if(!site.items.some(item=>item.kind==='table'))throw Error('至少添加一个展具。');const products=productsOf(site);if(!products.length)throw Error('至少添加一个展品。');site.main=site.main&&products.some(item=>item.id===site.main)?site.main:products[0].id;site.protect=site.protect&&products.some(item=>item.id===site.protect)?site.protect:'none';validateSite(site,true);result=studySite(site);confirmation='';render();message('本轮候选由当前自建项目生成。')}catch(error){message(error.message)}}
+ panel.onclick=event=>{const action=event.target.closest('[data-action]')?.dataset.action;if(!action)return;if(action==='edit')editor();if(action==='run')apply();if(action==='witness'&&result?.best>=0){const info=comparison(result,result.best);message(info.witness?`访次 #${info.witness.visit}，${info.witness.item.name} 在同一视点从${info.witness.observations[0]}变为${info.witness.observations[1]}。`:'未找到可视差异，保持结果。')}if(action==='approve'&&result?.best>=0&&!confirmation){const id='SITE-'+crypto.randomUUID().slice(0,8).toUpperCase();confirmation=id;const info=comparison(result,result.best);const report=`${site.name} · ${id}\n${result.rows[result.best].label}\n主品 ${site.main} · 目标 ${goals[site.goal]}\n原案 ${result.rows[0].score} → 建议 ${result.rows[result.best].score}\n${info.items.map(row=>`${row.item.name}：新增 ${row.gain.length}，失去 ${row.loss.length}`).join('\n')}\n现场复核：复量场地、物料占地、隔挡与通行，发生偏差暂停试摆并重算。`;const anchor=document.createElement('a');anchor.download=`易场-${id}-自建项目建议单.txt`;anchor.href=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'}));anchor.click();render();message(`已确认 ${id}，建议单已下载。`)}if(action==='withdraw'&&confirmation){confirmation='';render();message('确认已撤回，原下载单仅作追溯，请勿继续执行。')}}
+ get('blankEdit')?.addEventListener('click',editor)
+ get('blankClose').onclick=()=>dialog.close();get('blankBack').onclick=openHub;get('blankReset').onclick=()=>{site=blankSite();result=null;confirmation='';render()};get('blankSave').onclick=()=>{saved=clone(site);localStorage.setItem('respace.blank.site',JSON.stringify(site));message('原案已保存在本机。')};get('blankLoad').onclick=()=>{try{site=JSON.parse(localStorage.getItem('respace.blank.site'));validateSite(site);result=null;confirmation='';render();message('已读取本机原案。')}catch(error){message(error.message||'没有可读取的原案。')}};document.querySelectorAll('[data-blank-view]').forEach(button=>button.onclick=()=>{view=button.dataset.blankView;refresh()})
+ render();return {open(){app.classList.remove('preparing');hub.hidden=true;app.hidden=false;render()}}
+}

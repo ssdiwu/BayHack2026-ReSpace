@@ -257,4 +257,5 @@ export function installProjects(rd){
  state.view='hall'
  open(hub)
  display.classList.remove('preparing');tea.classList.remove('preparing')
+ return {open}
 }
