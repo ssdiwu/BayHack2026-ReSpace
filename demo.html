@@ -220,6 +220,48 @@ button.piOpen{color:var(--accent);border-color:#c5b6a2;background:#f9eee1;font-w
  #teaBody .teaWeights{grid-template-columns:1fr 1fr}
  #teaStage .layers{top:10px}
 }
+
+/* 专业工作台基线。场景数据和仿真口径不随主题切换。 */
+:root{
+ --ink:#e9f4ef;--dim:#9bb4ab;--mint:#153b34;--accent:#53d4a7;--orange:#ef9a62;--edge:#294640;--paper:#13221f;--dark:#071312
+}
+body{background:#081413;color:var(--ink)}
+#hub{background:radial-gradient(circle at 72% 8%,#19463d 0,#0b1d1a 38%,#081413 78%);color:var(--ink)}
+#hub header{background:#0b1b19d9;border-color:#24413b;backdrop-filter:blur(12px)}
+#hub .project,#hub .muted{color:var(--dim)}
+#hub .hubBody{max-width:1180px}
+#hub .hubBody h1{color:#f4fbf6}
+#hub .hubBody>p:first-of-type{color:#bbd0c8}
+#hub .projects{gap:16px}
+#hub .projects button{background:linear-gradient(145deg,#142a25,#0f211e);border-color:#2b5147;color:var(--ink);box-shadow:0 18px 50px #0005}
+#hub .projects button:hover{background:linear-gradient(145deg,#1d3b33,#122923);border-color:var(--accent);transform:translateY(-2px)}
+#hub .projects span{color:#67e0b5}
+#hub .projects small{color:var(--dim)}
+#hub .blankCover{background:linear-gradient(135deg,#16483b,#273f38);color:#71e3b6}
+#hub .tileCover{background:linear-gradient(135deg,#182d30 0%,#415d57 46%,#766f5e 46%,#bab19b 100%)}
+#rdApp,#teaApp,#blankApp{background:#0a1715;color:var(--ink)}
+#rdApp header,#teaApp header,#blankApp header{background:#0c1c1ad9;border-color:#294740;box-shadow:0 8px 28px #0005;backdrop-filter:blur(12px)}
+#rdApp .project,#teaApp .project,#blankApp .project{color:#b2c8c0}
+#rdApp .project span,#teaApp .project span,#blankApp .project span{color:#55776e}
+#rdApp aside,#teaApp aside,#blankApp aside{background:#10201d;border-left:1px solid #294740}
+#rdApp .steps span{border-color:#2b4942;color:#78948a}
+#rdApp .steps .active{color:var(--accent);border-color:var(--accent)}
+#rdApp #stage,#teaStage,#blankStage{background:#0c1d1b}
+#rdApp .camera,#rdApp .layers,#teaApp .camera,#teaApp .layers,#blankStage .camera,#blankStage .layers{background:#102521e8;border:1px solid #35594f;box-shadow:0 8px 22px #0006}
+#rdApp .camera button,#rdApp .layers button,#teaApp .camera button,#teaApp .layers button,#blankStage .camera button,#blankStage .layers button{color:#d7ebe3}
+#rdApp .transport,#teaApp .transport,#blankStage .transport{background:#102521ed;border:1px solid #35594f;box-shadow:0 8px 24px #0008}
+#rdApp .transport output,#teaApp .transport output,#blankStage .transport output,#blankTimelineNote{color:#b8d3c9}
+#rdApp .caption div,#teaApp .caption div,#blankStage .caption div{background:#0b2d26e8;border:1px solid #3c7966}
+#rdApp .caption span,#teaApp .caption span,#blankStage .caption span{color:#bfe5d7}
+#rdApp dialog,#teaApp dialog,#blankApp dialog{background:#10211e;color:var(--ink);border-color:#31564c}
+#rdApp .fields input,#rdApp .fields select,#teaApp .fields input,#teaApp .fields select,#blankApp .fields input,#blankApp .fields select,#piModel{background:#0d1b19;color:var(--ink);border-color:#3b6257}
+#rdApp button:enabled:hover,#teaApp button:enabled:hover,#blankApp button:enabled:hover{background:#1d4037}
+#rdApp .piDialog{background:#10211e}
+#rdApp .piView{background:#0b1b19}
+#rdApp .piChat{background:#10211e;border-color:#31564c}
+#rdApp .piProjectSummary{background:#15312b;border-color:#31564c;color:#d8eee5}
+#rdApp .piEntry.user p{background:#1a3831;color:#e6f3ee}
+#rdApp .piExamples button{background:#16362f;border-color:#356557;color:#dbefe8}
 </style><body><div id="rdApp" class="preparing"><header>
  <button id="rdBack">‹ 项目</button>
  <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#106f60" d="M1 9 16 1l15 8-15 8zm5 0 10 5 10-5-10-5z" fill-rule="evenodd"/><path fill="#133932" d="M1 12l13.5 7v12L1 24z"/><path fill="#e36b30" d="M31 12l-13.5 7v12L31 24z"/></svg>易场 <span>ReSpace</span></div>
