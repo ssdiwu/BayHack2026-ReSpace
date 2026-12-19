@@ -30,7 +30,7 @@ export function footprint(site,item){
 }
 const inside=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const integer=(value,max)=>Number.isInteger(value)&&inside(value,0,max)
-const named=text=>typeof text==='string'&&text.trim()&&text.length<=48
+const named=text=>typeof text==='string'&&text.trim()&&text.length<=48&&!/[\u0000-\u001f\u007f]/.test(text)
 export function validateSite(site,ready=false){
  if(!site||!named(site.name)||![site.width,site.depth].every(value=>inside(value,2,50)))throw Error('填写项目名称，长宽各为 2 至 50 米。')
  if(!Array.isArray(site.edges)||site.edges.length!==4||site.edges.some(edge=>!edge||typeof edge.open!=='boolean'||!integer(edge.weight,10000)))throw Error('逐边填写 0 到 10000 的整数权重。')
@@ -86,6 +86,32 @@ export function revise(site,id,change){
   return {...other,east:rounded(updated.east+dx*Math.cos(rotation)+dz*Math.sin(rotation)),south:rounded(updated.south+dz*Math.cos(rotation)-dx*Math.sin(rotation)),turn:(other.turn+updated.turn-item.turn+360)%360}
  })
  return validateSite({...site,items})
+}
+export function applyProjectDraft(original,proposed){
+ const next=new Map(proposed.items.map(item=>[item.id,item]))
+ for(const item of original.items){
+  if(!next.has(item.id)&&original.items.some(other=>other.parent===item.id&&next.has(other.id)))throw Error(`还有展品放在 ${item.name} 上，请先移开或删除关联展品。`)
+  const candidate=next.get(item.id)
+  if(!candidate)continue
+  if(item.locked&&Object.keys(item).some(key=>key!=='locked'&&candidate[key]!==item[key]))throw Error(`${item.name} 已锁定，不能修改尺寸、位置、朝向或展示方式。`)
+ }
+ for(const parent of original.items.filter(item=>item.kind==='table')){
+  const updated=next.get(parent.id)
+  if(!updated)continue
+  const changed=['east','south','turn','height'].some(key=>updated[key]!==parent[key])
+  if(!changed)continue
+  const angle=(updated.turn-parent.turn)*Math.PI/180
+  for(const child of original.items.filter(item=>item.parent===parent.id)){
+   const proposedChild=next.get(child.id)
+   if(!proposedChild||proposedChild.parent!==parent.id)continue
+   if(child.locked)throw Error(`${child.name} 已锁定，不能随展具移动、转向或调高。`)
+   const movedExplicitly=['east','south','turn'].some(key=>proposedChild[key]!==child[key])
+   if(movedExplicitly)continue
+   const dx=child.east-parent.east,dz=child.south-parent.south
+   Object.assign(proposedChild,{east:rounded(updated.east+dx*Math.cos(angle)+dz*Math.sin(angle)),south:rounded(updated.south+dz*Math.cos(angle)-dx*Math.sin(angle)),turn:(child.turn+updated.turn-parent.turn+360)%360})
+  }
+ }
+ return validateSite(proposed)
 }
 
 function gridOf(site){
@@ -196,7 +222,7 @@ export function studySite(site){
    if(lost>site.loss)issues.push(`保护对象净减 ${lost} 次，超过 ${site.loss} 次`)
   }
   if(metrics.fail>base.fail||metrics.fail===batch.length)issues.push(`未通行 ${metrics.fail} 次，原案 ${base.fail} 次`)
-  rows.push({config,label,metrics,issues})
+  rows.push({config,label,metrics,issues,routes})
  }
  evaluateRow(site,'保留原案')
  const levels=new Set()
