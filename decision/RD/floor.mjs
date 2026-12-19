@@ -38,7 +38,7 @@ export function overlay(ctx,data,heat,side,cones){
   density.forEach((value,node)=>{
    if(!value)return
    const [x,z]=point(node)
-   const opacity=Math.min(.95,Math.sqrt(value/(dwell?130:150)))
+   const opacity=Math.min(.95,Math.log1p(value)/Math.log1p(dwell?1200:1000))
    paint.fillStyle=dwell?`rgba(174,36,132,${opacity})`:`rgba(237,100,25,${opacity})`
    paint.fillRect(x*28-14,z*28-14,28,28)
   })

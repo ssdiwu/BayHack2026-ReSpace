@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import {group,box,part,material} from './displays.mjs'
 import {poseAt} from './engine.mjs'
+import {deskHeight} from './specs.mjs'
 
 const sphere=new THREE.SphereGeometry(1,16,12)
 const vector=(...values)=>new THREE.Vector3(...values)
@@ -106,7 +107,7 @@ function actor(style){
   const boot=group(root)
   box(boot,shoes,0,.049,.044,.102,.079,.219,.032)
   box(boot,'#bfb7a7',0,.014,.044,.105,.026,.225,.012)
-  return (phase,stopped,using,seconds)=>{
+  return (phase,stopped,using,seconds,pose)=>{
    const cycle=(phase+(side===1?.5:0))%1
    const stride=.64,half=cycle<.5
    const progress=half?cycle*2:cycle*2-1
@@ -122,7 +123,12 @@ function actor(style){
    boot.rotation.x=lift*1.7
    const swing=stopped?.012*Math.sin(seconds*1.9+side):-extent*.86
    elbow.position.set(side*(using?.191:.211)*width,using?.23:.186,using?.143:swing)
-   hand.position.set(side*(using?.129:.214)*width,using?.058+.018*Math.sin(seconds*8+side):-.039+Math.abs(swing)*.24,using?.401:swing*1.64+.076)
+   if(using){
+    hand.position.set(root.position.x+pose.dx+side*.104,deskHeight+.071+.006*Math.sin(seconds*8+side),root.position.z+pose.dy+.243)
+    body.worldToLocal(hand.position)
+    elbow.position.lerpVectors(shoulder.position,hand.position,.5)
+    elbow.position.y-=.09
+   }else hand.position.set(side*.214*width,-.039+Math.abs(swing)*.24,swing*1.64+.076)
    hand.rotation.x=using?-1.3:-.18
    arm(shoulder.position,elbow.position)
    forearm(elbow.position,hand.position)
@@ -140,7 +146,7 @@ function actor(style){
   body.rotation.y=stopped?0:.067*Math.sin(phase*Math.PI*2)
   head.rotation.x=stopped?.225+.02*Math.sin(pose.progress*2):.04
   head.rotation.y=pose.look&&!stopped?Math.atan2(Math.sin(Math.atan2(pose.look.dx,pose.look.dz)-root.rotation.y),Math.cos(Math.atan2(pose.look.dx,pose.look.dz)-root.rotation.y))*.33:.08*Math.sin(pose.seconds*1.5)
-  parts.forEach(move=>move(phase,stopped,using,pose.seconds))
+  parts.forEach(move=>move(phase,stopped,using,pose.seconds,pose))
  }
  return {root,position}
 }
@@ -155,7 +161,13 @@ export function visibleGuests(data,index,seconds,side=-1){
   const pose=poseAt(trip,trip===current?seconds:stamp-trip.arrival)
   if(pose)visible.push({trip,pose})
  }
- return visible
+ const sample=[]
+ visible.sort((left,right)=>Number(right.trip===current)-Number(left.trip===current))
+ for(const entry of visible){
+  const [east,south]=entry.pose.at
+  if(sample.every(other=>Math.hypot(other.pose.at[0]-east,other.pose.at[1]-south)>=2.1))sample.push(entry)
+ }
+ return sample
 }
 export function makeVisitors(scene){
  const pool=palettes.map(()=>[])

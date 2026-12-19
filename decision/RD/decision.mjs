@@ -259,8 +259,8 @@ export function writeReport(a,b,config,decision,images,field,input,source){
  <h2>交接图　/　${source}</h2>
  <main>${images.map((src,index)=>'<figure><img alt="'+(index?'试排 B':'原案 A')+' 俯视图" src="'+src+'"><figcaption>'+(index?'B　':'A　')+each(index?b.layout:a.layout)+'</figcaption></figure>').join('')}</main>
  <p>12 × 8 米。西北角为原点，向东、向南为正。坐标和占地单位为米，零度朝南，正角朝东偏转。图上数字和末列变化均为${kind(goal)}。</p>
- ${table(['展品','占地','A 中心','B 中心','顺路 A → B','总量 A → B','变化'],entries)}
- <p>最多动 ${limit} 件，方案动 ${moves(b.layout,a.layout)} 件。锁定${short.filter((_,index)=>locks[index]).join('、')||'无'}。${focus(goal)<0?'每款':'其他每款'}${kind(goal)}最多损失 ${cap} 次 / 千访。两款及以上 ${a.two} → ${b.two} 次。成功路线平均 ${meter(a.meters)} → ${meter(b.meters)}，失败 ${a.fail} → ${b.fail} 次，均留在分母。A 失败原因为${failures(a)}，B 为${failures(b)}。</p>
+ ${table(['展品','占地','A 中心','B 中心','顺路 A → B','近桌 A → B',kind(goal)+'变化'],entries)}
+ <p>最多搬 ${limit} 件，方案搬 ${moves(b.layout,a.layout)} 件。锁桌${short.filter((_,index)=>locks[index]).join('、')||'无'}。${focus(goal)<0?'每款':'其他每款'}${kind(goal)}最多损失 ${cap} 次 / 千访。经过至少两款 ${a.two} → ${b.two} 次。成功路线平均 ${meter(a.meters)} → ${meter(b.meters)}，失败 ${a.fail} → ${b.fail} 次，均留在分母。A 失败原因为${failures(a)}，B 为${failures(b)}。</p>
  <h2>${settingName(config)}　/　分来向${kind(goal)}</h2>
  ${directionTable(a,b,goal)}
  <p>北、东、南、西的入场权重依次为 ${appliedWeights(config)}。${patterns[config.pattern]}，下表显示实际成功去向。${config.partition?'启用纵向隔断。':''}服务点在 ${coord(service(config))} 米。</p>

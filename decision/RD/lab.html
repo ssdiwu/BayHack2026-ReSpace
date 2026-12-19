@@ -48,7 +48,7 @@
 <span id="sfLens" hidden></span>
 </div>
 <div class="labbar runbar"><button id="sfPlay">播放动线</button><input id="sfTime" aria-label="访客路线进度" type="range" min="0" max="1000" value="385"><select id="sfSpeed" aria-label="回放倍速"><option value="1">1×</option><option value=".5">0.5×</option><option value="2">2×</option></select><button id="sfNext">下一位访客</button></div>
-<div class="labbar"><select id="sfHeat" aria-label="地面图层"><option value="traffic">橙色 · 经过访次</option><option value="dwell">紫色 · 停留秒数</option><option value="none">关闭热力</option></select><label class="check"><input type="checkbox" id="sfCones" checked>近桌圈和可视扇区</label><span id="sfClock"></span></div>
+<div class="labbar"><select id="sfHeat" aria-label="地面图层"><option value="traffic">橙色 · 经过访次</option><option value="dwell">紫色 · 达标人秒（含体验）</option><option value="none">关闭热力</option></select><label class="check"><input type="checkbox" id="sfCones" checked>近桌圈和理论角度</label><span id="sfClock"></span></div>
 <p class="sfsmall" id="sfTrace"></p>
 <div class="sfvisit"><label>访次编号<input type="number" min="1" max="1000" id="sfVisitor" value="1" required></label><button id="sfGo">跟随</button><button id="sfLost">看一次损失</button><button id="sfFail">查看未通行</button></div>
 <div id="sfTools"><select id="sfPick" aria-label="移动哪件展品"><option>RD280U</option><option>RD270Q</option><option>RD320U</option></select><span>移到</span><div id="sfSlots"></div></div>
@@ -86,7 +86,7 @@
 </div></details>
 <details id="sfVersions"><summary>本页试排记录 · 恢复条件与摆位</summary><div class="inside" id="sfRecords"></div></details>
 <details><summary>方法与限制 · 1,000 个访次怎样走出来？</summary><div class="inside" id="sfMethod">
-<p>12 × 8 米展厅有 6 个桌位，平面上北下南，0° 朝南，正角偏东。每人在每款处最多记一次。每个 0.25 米格按经过访次或达标停留秒数叠加。回放只显示此时在场的模拟访客，速度不影响指标。</p>
+<p>12 × 8 米展厅有 6 个桌位，平面上北下南，0° 朝南，正角偏东。每人在每款处最多记一次。每个 0.25 米格按经过访次或达标停留秒数叠加，颜色按对数压缩，仅用于找热点。扇区只画理论方向，统计另扣固定障碍遮挡。回放优先显示跟随者，间隔不足 0.525 米的身影抽样隐藏，统计仍用全部轨迹，速度不影响指标。</p>
 <p>来向按开放面权重分配，沿可通行边分散出入。示例混合去向按同侧、顺时针邻侧、对侧、逆时针邻侧 2 / 2 / 4 / 2 分配，封闭方向去掉后按余下权重分配。强制穿行遇对侧封墙时保留失败，不另抽访客。入口和出口点取边内第一排网格。深灰色为固定障碍。临时隔断用于检验断路。</p>
 <p>直达者前往出口，逛展者经服务点，找款者先到指定商品前。固定种子 507，两案配对来向、起点、去向、终点、意图与兴趣抽样。八方向网格最短路，外扩 0.30 米，斜向不切角。遇到同长路线时按偏好选路。失败留在入场分母，不计入经过和平均米数。模拟人物可重叠，未预测排队、吞吐或留资。</p>
 <p>顺路量扣掉专程找该款者。损失按同一目标口径保护其他单品，联合目标保护全部款的可视机会。锁桌时枚举主屏 −15° 到 +15° 共七个角度。搬桌时固定 B 角度枚举六个位置，先查锁、件数、损失上限和不可达。无改善保留 A。明基 RD 系列按公开规格及图片自建，非实机扫描，尺寸与通道需现场复核。</p>

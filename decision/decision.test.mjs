@@ -78,7 +78,8 @@ test('缺联合、意图、可视及保护记录不采信，实测反证同步�
  input.rows[1].splice(7,3,'2','3','4')
  const field=compareField(input,first,second,second.env),decision=describe(first,second,second.env)
  assert.equal(verdict(decision,field),'暂停采用 B')
- assert.match(writeReport(first,second,second.env,decision,[],field,input,'测试'),/<title>暂停采用 B/)
+ const report=writeReport(first,second,second.env,decision,[],field,input,'测试')
+ for(const label of ['<title>暂停采用 B','近桌 A → B','可视机会变化','经过至少两款','可视至少两款'])assert.ok(report.includes(label))
  assert.notEqual(version(start,first.env),version(start,second.env))
  input.rows[0][13]='9'
  assert.equal(compareField(input,first,second,second.env).ok,false)

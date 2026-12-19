@@ -40,7 +40,7 @@ function render(){
   count=aligned?1:visibleGuests(shown,visitor,time,side).length
  }else count=stage(shown,visitor,time,lens,{heat:el('Heat').value,cones:el('Cones').checked,side,solo:!!aligned,inspect:!!aligned,lines:!aligned}).count
  el('Time').value=trip?.seconds?Math.round(time/trip.seconds*1000):0
- text('Clock',`画面 ${count} 人 · ${time.toFixed(1)} s · ${pose?.action||'无路线'}`)
+ text('Clock',`${lens==='eye'?'第一视角':'抽样 '+count+' 人'} · ${time.toFixed(1)} s · ${pose?.action||'无路线'}`)
 }
 function tick(now){
  if(!playing)return
