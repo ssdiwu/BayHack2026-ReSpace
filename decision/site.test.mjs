@@ -133,3 +133,36 @@ test('佛山建筑陶瓷案例进入同一场地仿真工作流',()=>{
  assert.ok(result.rows.length>=1)
  assert.ok(result.rows[0].metrics.counts[site.main].total>=0)
 })
+test('往复展示进入时间采样并与固定对照比较',()=>{
+ const site=blindSite()
+ site.items[1].mode='pingpong'
+ site.items[1].presentation={mode:'pingpong',center:0,maxAngle:45,period:20,pause:2,threshold:.5}
+ const result=studySite(site)
+ assert.ok(result.rows.some(row=>row.label.includes('固定对照')))
+ assert.ok(result.rows.some(row=>row.metrics.counts['pot-a'].continuous>=0))
+ assert.ok(result.rows.every(row=>row.metrics.counts['pot-a'].hits.length===1000))
+})
+test('升降展示使用父级台高计算时间化可视机会',()=>{
+ const site=blindSite()
+ site.items[1].mode='lift'
+ site.items[1].presentation={mode:'lift',low:.8,high:1.5,rise:4,dwell:3,fall:2,wait:1,threshold:.5}
+ const result=studySite(site)
+ assert.ok(result.rows.some(row=>row.label.includes('固定对照')))
+ assert.ok(result.rows.some(row=>row.metrics.counts['pot-a'].continuous>=0))
+})
+test('灯光联动把光束覆盖纳入时间化可视判定',()=>{
+ const site=blindSite()
+ site.items[1].mode='light'
+ site.items[1].presentation={mode:'light',stops:[{angle:0,seconds:3},{angle:180,seconds:3}],beam:20,intensity:70,color:'#fff1d6',threshold:.5}
+ const result=studySite(site)
+ assert.ok(result.rows.some(row=>row.label.includes('固定对照')))
+ assert.ok(result.rows.every(row=>row.metrics.counts['pot-a'].hits.length===1000))
+})
+test('动态展示参数进入现场单',()=>{
+ const site=blindSite()
+ site.items[1].mode='pingpong'
+ site.items[1].presentation={mode:'pingpong',center:0,maxAngle:45,period:20,pause:2,threshold:.5}
+ const result=studySite(site),report=siteHandoff(site,result,'SITE-PINGPONG-1')
+ assert.match(report,/往复停转/)
+ assert.match(report,/周期 20\.00 秒/)
+})

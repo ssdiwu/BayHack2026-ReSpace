@@ -1,5 +1,6 @@
 import {intercepted} from './engine.mjs'
 import {facing} from './placement.mjs'
+import {angleAt,continuousIntervals,heightAt,lightAt,presentationModes,validatePresentation} from './presentation.mjs'
 
 export const library=[
  ['product','自定义展品',.65,.45,.7],
@@ -17,7 +18,7 @@ export const library=[
  ['caddy','漆罐',.31,.31,.32],
  ['cabinet','自定义展柜',1.2,.6,1.1]
 ]
-export const strategies={fixed:'固定',turn:'比较四个朝向',level:'比较台高'}
+export const strategies={fixed:'固定',turn:'比较四个朝向',level:'比较台高',pingpong:presentationModes.pingpong,lift:presentationModes.lift,light:presentationModes.light}
 export const supportKinds=new Set(['table','tile-wall','tile-island','selection-desk','meeting-table'])
 export const fixtureKinds=new Set(['barrier',...supportKinds])
 export const faces=['正面','右面','背面','左面']
@@ -28,6 +29,16 @@ export const rounded=value=>Math.round(value*1e6)/1e6
 export const itemBy=(site,id)=>site.items.find(item=>item.id===id)
 export const productsOf=site=>site.items.filter(isProduct)
 export const effectiveFace=item=>(item.turn+item.face)%360
+export function presentationOf(item){
+ if(item.presentation)return validatePresentation(item.presentation)
+ if(item.mode==='pingpong')return validatePresentation({mode:'pingpong',center:item.turn,maxAngle:45,period:30,pause:2})
+ if(item.mode==='lift'){
+  const high=item.height,low=Math.min(item.alt??high*.7,high*.9)
+  return validatePresentation({mode:'lift',low:Math.max(.05,low),high,rise:4,dwell:3,fall:2,wait:1})
+ }
+ if(item.mode==='light')return validatePresentation({mode:'light',stops:[{angle:item.turn,seconds:3}],beam:35,intensity:70,color:'#fff1d6'})
+ return validatePresentation({mode:'fixed'})
+}
 export const surface= (site,item)=>itemBy(site,item.parent)?.height??0
 export function footprint(site,item){
  const width=item.turn%180?item.depth:item.width,depth=item.turn%180?item.width:item.depth
@@ -48,7 +59,11 @@ export function validateSite(site,ready=false){
   if(typeof item.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(item.id)||!named(item.name)||!library.some(([key])=>key===item.kind))throw Error('请检查物料名称、编号和类别。')
   if(typeof item.locked!=='boolean'||typeof item.parent!=='string'||![item.turn,item.face].every(value=>[0,90,180,270].includes(value))||!Object.hasOwn(strategies,item.mode)||typeof item.mode!=='string')throw Error('物料朝向或展示方式无效。')
   if(![item.east,item.south].every(Number.isFinite)||![item.width,item.depth].every(value=>inside(value,.01,50))||!inside(item.height,.01,12))throw Error('位置必须有效，宽深为 0.01 至 50 米，高度为 0.01 至 12 米。')
-  if(!isProduct(item)&&(item.parent||item.mode!=='fixed'))throw Error('展具只能落地固定，展品可选换向或台高。')
+  if(!isProduct(item)&&(item.parent||item.mode!=='fixed'))throw Error('展具只能落地固定，展品可选换向、台高或动态展示。')
+  if(item.presentation){
+   const presentation=validatePresentation(item.presentation)
+   if(item.mode!==presentation.mode&&!(item.mode==='turn'&&presentation.mode==='turn')&&!(item.mode==='level'&&presentation.mode==='lift'))throw Error('物料展示方式与时间策略不一致。')
+  }
   const area=footprint(site,item)
   if(area.margins.some(value=>value<0))throw Error(`${item.name} 超出场地，请调整中心或尺寸。`)
   if(item.parent){
@@ -197,19 +212,50 @@ function observer(site,product){
   return hit?`被${hit.item.name}遮挡`:'可视'
  }
 }
+function dynamicSite(site,product,time){
+ const strategy=presentationOf(product)
+ if(strategy.mode==='fixed'||strategy.mode==='light')return site
+ if(strategy.mode==='pingpong'){
+  const next={...product,turn:Math.round(angleAt(strategy,time)/90)*90%360}
+  return {...site,items:site.items.map(item=>item.id===product.id?next:item)}
+ }
+ if(strategy.mode==='lift'){
+  const height=heightAt(strategy,time),parentId=product.parent
+  return {...site,items:site.items.map(item=>item.id===parentId?{...item,height}:item)}
+ }
+ return site
+}
+function observerAt(site,product,time){
+ const dynamic=dynamicSite(site,product,time),active=itemBy(dynamic,product.id)||product
+ return observer(dynamic,active)
+}
 function evaluate(site,grid,batch,routes){
  const counts={},products=productsOf(site),seen=new Uint16Array(batch.length)
  for(const item of products){
+  const dynamic=presentationOf(item),timeDriven=['pingpong','lift','light'].includes(dynamic.mode)
   const observe=observer(site,item)
   const field=Uint8Array.from(grid.positions,position=>Number(observe(position)==='可视'))
   const hits=new Int32Array(batch.length).fill(-1),bySide=[0,0,0,0]
-  let total=0
+  let total=0,continuous=0,lit=0
   routes.forEach((path,index)=>{
-   const node=path.find(node=>field[node])
-   if(node===undefined)return
-   total++;hits[index]=node;seen[index]++;bySide[batch[index].from]++
+   if(!timeDriven){
+    const node=path.find(node=>field[node])
+    if(node===undefined)return
+    total++;hits[index]=node;seen[index]++;bySide[batch[index].from]++
+    return
+   }
+   const samples=path.map((node,offset)=>{
+    const time=offset*.5,light=dynamic.mode==='light'?lightAt(dynamic,time):null
+    const angle=light?Math.abs((((light.angle-effectiveFace(item)+180)%360)+360)%360-180):0
+    return {node,time,visible:observerAt(site,item,time)(grid.positions[node])==='可视'&&(!light||angle<=light.beam/2)}
+   })
+   const intervals=continuousIntervals(samples,sample=>sample.visible,item.presentation?.threshold??2)
+   if(!intervals.length)return
+   const first=samples.find(sample=>sample.time===intervals[0][0])||samples.find(sample=>sample.visible)
+   total++;continuous+=intervals.length;hits[index]=first?.node??-1;seen[index]++;bySide[batch[index].from]++
   })
-  counts[item.id]={hits,total,bySide}
+  if(dynamic.mode==='light')lit=total
+  counts[item.id]={hits,total,bySide,continuous,lit}
  }
  return {counts,two:seen.filter(value=>value>=2).length,weak:Math.min(...products.map(item=>counts[item.id].total)),fail:routes.filter(route=>!route.length).length}
 }
@@ -242,7 +288,7 @@ export function studySite(site){
   }
   if(item.mode==='turn'){
    for(const turn of [0,90,180,270])if(turn!==item.turn)attempt(`${item.name} 朝${facing(turn)}`,()=>revise(site,item.id,{turn}))
-  }else{
+  }else if(item.mode==='level'){
    const table=itemBy(site,item.parent),key=table.id+':'+item.alt
    if(levels.has(key))continue
    levels.add(key)
@@ -250,6 +296,9 @@ export function studySite(site){
     const items=site.items.map(other=>other.parent===table.id&&other.mode==='level'&&other.alt===item.alt?{...other,alt:table.height}:other)
     return revise({...site,items},table.id,{height:item.alt})
    })
+  }
+  if(['pingpong','lift','light'].includes(item.mode)){
+   attempt(`${item.name} · 固定对照`,()=>revise(site,item.id,{mode:'fixed',presentation:{mode:'fixed'}}))
   }
  }
  return rankSite({grid,batch,rows,rejected},site.goal)

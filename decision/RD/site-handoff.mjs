@@ -3,10 +3,18 @@ import {goals,footprint,itemBy,productsOf} from './site.mjs'
 const directions=['北','东','南','西']
 const orientations=['南','东','北','西']
 const faces=['正面','右面','背面','左面']
-const modes={fixed:'固定',turn:'四向换向比较',level:'固定台高比较'}
+const modes={fixed:'固定',turn:'四向换向比较',level:'固定台高比较',pingpong:'往复停转',lift:'升降展示',light:'灯光联动'}
 const oneLine=value=>String(value??'').replace(/[\r\n\t]+/g,' ').trim()
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))
 const number=value=>Number(value).toFixed(2)
+const strategyNote=item=>{
+ const p=item.presentation
+ if(!p)return ''
+ if(p.mode==='pingpong')return `，中心角 ${number(p.center)}°、摆幅 ${number(p.maxAngle)}°、周期 ${number(p.period)} 秒、停驻 ${number(p.pause)} 秒、连续阈值 ${number(p.threshold)} 秒`
+ if(p.mode==='lift')return `，${number(p.low)}–${number(p.high)} m、上升 ${number(p.rise)} 秒、高位 ${number(p.dwell)} 秒、下降 ${number(p.fall)} 秒、低位 ${number(p.wait)} 秒、连续阈值 ${number(p.threshold)} 秒`
+ if(p.mode==='light')return `，${p.stops.map(stop=>`${number(stop.angle)}°/${number(stop.seconds)} 秒`).join('、')}、光束 ${number(p.beam)}°、强度 ${number(p.intensity)}%`
+ return ''
+}
 
 function collectData(site,result,id){
  if(!result||result.best<0||!/^SITE-[A-Z0-9-]{1,32}$/.test(id))throw Error('没有可确认的自建项目方案。')
@@ -23,7 +31,7 @@ function collectData(site,result,id){
 
 function itemText(item,site){
  const area=footprint(site,item),parent=itemBy(site,item.parent)
- return `${oneLine(item.name)} [${item.id}] · ${item.kind}\n  尺寸 ${number(item.width)} × ${number(item.depth)} × ${number(item.height)} m；中心距西 ${number(item.east)} m、距北 ${number(item.south)} m；朝${orientations[item.turn/90]}；重点面${faces[item.face/90]}；展示方式${modes[item.mode]}${item.mode==='level'?`，备选固定台高 ${number(item.alt)} m`:''}；承载展具 ${parent?oneLine(parent.name):'落地'}；锁定 ${item.locked?'是':'否'}\n  占地 ${number(area.width)} × ${number(area.depth)} m；四边距北/东/南/西到矩形场地边界 ${area.margins.map(number).join(' / ')} m`
+ return `${oneLine(item.name)} [${item.id}] · ${item.kind}\n  尺寸 ${number(item.width)} × ${number(item.depth)} × ${number(item.height)} m；中心距西 ${number(item.east)} m、距北 ${number(item.south)} m；朝${orientations[item.turn/90]}；重点面${faces[item.face/90]}；展示方式${modes[item.mode]}${item.mode==='level'?`，备选固定台高 ${number(item.alt)} m`:''}${strategyNote(item)}；承载展具 ${parent?oneLine(parent.name):'落地'}；锁定 ${item.locked?'是':'否'}\n  占地 ${number(area.width)} × ${number(area.depth)} m；四边距北/东/南/西到矩形场地边界 ${area.margins.map(number).join(' / ')} m`
 }
 
 function makePlanSvg(data){
@@ -76,7 +84,7 @@ export function siteHandoffHtml(site,result,id,visual=''){
  const planSvg=makePlanSvg(data)
  const tableRows=chosenSite.items.map(item=>{
   const area=footprint(chosenSite,item),parent=itemBy(chosenSite,item.parent)
-  return `<tr><td>${escapeHtml(oneLine(item.name))}</td><td>${number(item.width)} × ${number(item.depth)} × ${number(item.height)}</td><td>${number(item.east)} / ${number(item.south)}</td><td>朝${orientations[item.turn/90]} / ${faces[item.face/90]}</td><td>${escapeHtml(modes[item.mode])}</td><td>${escapeHtml(parent?oneLine(parent.name):'落地')}</td><td>${area.margins.map(number).join(' / ')}</td></tr>`
+  return `<tr><td>${escapeHtml(oneLine(item.name))}</td><td>${number(item.width)} × ${number(item.depth)} × ${number(item.height)}</td><td>${number(item.east)} / ${number(item.south)}</td><td>朝${orientations[item.turn/90]} / ${faces[item.face/90]}</td><td>${escapeHtml(modes[item.mode])}${escapeHtml(strategyNote(item))}</td><td>${escapeHtml(parent?oneLine(parent.name):'落地')}</td><td>${area.margins.map(number).join(' / ')}</td></tr>`
  }).join('')
  const directionsRows=chosenSite.edges.map((edge,index)=>`${directions[index]} · ${edge.open?'开放':'封闭'} · 权重 ${edge.weight} · 入场 ${traffic[index].arrivals} · 离场 ${traffic[index].exits}`).join('<br>')
  const image=visual.startsWith('data:image/')?`<img class="scene" src="${visual}" alt="当前推荐候选的三维画面快照">`:'<p class="muted">当前版本没有可嵌入的三维快照。</p>'
