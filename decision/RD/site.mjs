@@ -51,7 +51,9 @@ export function footprint(site,item){
 export function pointInSite(site,east,south){
  if(!inside(east,0,site.width)||!inside(south,0,site.depth))return false
  const shape=site.shape||'rectangle',notch=site.notch
- return shape!=='L'||Boolean(notch&&!(east>notch.east&&south<notch.south))
+ if(shape==='L')return Boolean(notch&&!(east>notch.east&&south<notch.south))
+ if(shape==='U')return Boolean(notch&&(east<=notch.east||east>=site.width-notch.east||south>=notch.south))
+ return true
 }
 export function areaInSite(site,area){
  return [[area.left,area.top],[area.right,area.top],[area.left,area.bottom],[area.right,area.bottom]].every(([east,south])=>pointInSite(site,east,south))
@@ -62,8 +64,9 @@ const named=text=>typeof text==='string'&&text.trim()&&text.length<=48&&!/[\u000
 export function validateSite(site,ready=false){
  if(!site||!named(site.name)||![site.width,site.depth].every(value=>inside(value,2,50)))throw Error('填写项目名称，长宽各为 2 至 50 米。')
  const shape=site.shape||'rectangle'
- if(!['rectangle','L'].includes(shape))throw Error('异形场地的形状无效。')
+ if(!['rectangle','L','U'].includes(shape))throw Error('异形场地的形状无效。')
  if(shape==='L'&&(!site.notch||!inside(site.notch.east,2,site.width-.01)||!inside(site.notch.south,.5,site.depth-2)))throw Error('异形场地的缺口参数无效。')
+ if(shape==='U'&&(!site.notch||!inside(site.notch.east,.5,site.width/3)||!inside(site.notch.south,.5,site.depth-1)))throw Error('U 形场地的臂宽或开口深度无效。')
  if(!Array.isArray(site.edges)||site.edges.length!==4||site.edges.some(edge=>!edge||typeof edge.open!=='boolean'||!integer(edge.weight,10000)))throw Error('逐边填写 0 到 10000 的整数权重。')
  if(!site.edges.some(edge=>edge.open&&edge.weight>0))throw Error('至少开放一边并给它正的来向权重。')
  if(!Array.isArray(site.items)||new Set(site.items.map(item=>item.id)).size!==site.items.length)throw Error('物料编号重复或清单损坏。')

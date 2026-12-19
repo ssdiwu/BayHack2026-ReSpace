@@ -75,6 +75,23 @@ test('L 形场地拒绝缺口物料并让通行结果真实变化',()=>{
  assert.match(report,/缺口起点距西 6\.00 m、缺口深度 3\.00 m/)
  assert.match(report,/L 形场地的四边距/)
 })
+test('U 形场地限制中间开口并让通行结果真实变化',()=>{
+ const site=blindSite()
+ site.width=10;site.depth=7;site.shape='U';site.notch={east:2,south:2.2}
+ site.items[0].east=1.2;site.items[1].east=1.2;site.items[2].east=5;site.items[2].south=4
+ assert.equal(pointInSite(site,5,1),false)
+ assert.equal(pointInSite(site,1,1),true)
+ assert.doesNotThrow(()=>validateSite(site,true))
+ const uResult=studySite(site)
+ const rectangle=structuredClone(site);rectangle.shape='rectangle'
+ const rectangleResult=studySite(rectangle)
+ assert.ok(uResult.rows[0].metrics.fail>rectangleResult.rows[0].metrics.fail)
+ const invalid=structuredClone(site);invalid.items[2].east=5;invalid.items[2].south=1
+ assert.throws(()=>validateSite(invalid,true),/超出场地/)
+ const report=siteHandoffHtml(site,uResult,'SITE-U-1')
+ assert.match(report,/U 形单层/)
+ assert.match(report,/两侧臂宽 2\.00 m、开口深度 2\.20 m/)
+})
 test('不承载在展台上的展品也可试排',()=>{
  const site=blindSite()
  site.items=site.items.filter(item=>item.kind==='product')

@@ -4,7 +4,7 @@ const directions=['北','东','南','西']
 const orientations=['南','东','北','西']
 const faces=['正面','右面','背面','左面']
 const modes={fixed:'固定',turn:'单向旋转 / 四向对照',level:'固定台高比较',pingpong:'往复停转',lift:'升降展示',light:'灯光联动'}
-const shapeLabel=site=>site.shape==='L'?`L 形单层，缺口起点距西 ${number(site.notch.east)} m、缺口深度 ${number(site.notch.south)} m`:'矩形单层'
+const shapeLabel=site=>site.shape==='L'?`L 形单层，缺口起点距西 ${number(site.notch.east)} m、缺口深度 ${number(site.notch.south)} m`:site.shape==='U'?`U 形单层，两侧臂宽 ${number(site.notch.east)} m、开口深度 ${number(site.notch.south)} m`:'矩形单层'
 const oneLine=value=>String(value??'').replace(/[\r\n\t]+/g,' ').trim()
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))
 const number=value=>Number(value).toFixed(2)
@@ -51,7 +51,7 @@ function makePlanSvg(data){
   const points=route.map(node=>grid.positions[node]).filter(Boolean).map(([east,south])=>`${number(east)},${number(south)}`).join(' ')
   return points?`<polyline points="${points}" fill="none" stroke="#176d61" stroke-width="${number(Math.max(.018,Math.min(.055,Math.max(chosenSite.width,chosenSite.depth)/180)))}" opacity=".28"/>`:''
  }).join('')
- const floor=chosenSite.shape==='L'?`<path d="M0 0H${number(chosenSite.notch.east)}V${number(chosenSite.notch.south)}H${number(chosenSite.width)}V${number(chosenSite.depth)}H0Z" fill="#f2eee3"/>`:`<rect width="${chosenSite.width}" height="${chosenSite.depth}" fill="#f2eee3"/>`
+ const floor=chosenSite.shape==='L'?`<path d="M0 0H${number(chosenSite.notch.east)}V${number(chosenSite.notch.south)}H${number(chosenSite.width)}V${number(chosenSite.depth)}H0Z" fill="#f2eee3"/>`:chosenSite.shape==='U'?`<rect x="0" y="0" width="${number(chosenSite.notch.east)}" height="${number(chosenSite.depth)}" fill="#f2eee3"/><rect x="${number(chosenSite.width-chosenSite.notch.east)}" y="0" width="${number(chosenSite.notch.east)}" height="${number(chosenSite.depth)}" fill="#f2eee3"/><rect x="0" y="${number(chosenSite.notch.south)}" width="${number(chosenSite.width)}" height="${number(chosenSite.depth-chosenSite.notch.south)}" fill="#f2eee3"/>`:`<rect width="${chosenSite.width}" height="${chosenSite.depth}" fill="#f2eee3"/>`
  const objects=chosenSite.items.map(item=>{
   const area=footprint(chosenSite,item),color=item.kind==='barrier'?'#7f6858':item.kind==='table'?'#76513c':'#4d8b77'
   return `<rect x="${number(area.left)}" y="${number(area.top)}" width="${number(area.width)}" height="${number(area.depth)}" fill="${color}" stroke="#173d36" stroke-width=".025"><title>${escapeHtml(item.name)}</title></rect><text x="${number(item.east)}" y="${number(item.south)}" text-anchor="middle" dominant-baseline="middle" font-size="${number(Math.max(.12,Math.min(.28,Math.min(cellWidth,cellDepth)*.7)))}" fill="#fffdf7">${escapeHtml(oneLine(item.name).slice(0,12))}</text>`
