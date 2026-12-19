@@ -39,6 +39,8 @@
 #teaBody .teaWeights{grid-template-columns:repeat(4,minmax(0,1fr))}
 #blankStage{position:relative;overflow:hidden;background:#dfe5df}
 #blankSpace{position:absolute;inset:0;width:100%;height:100%;display:block}
+#blankStage #blankSpace{cursor:grab;touch-action:none}
+#blankStage.dragging #blankSpace{cursor:grabbing}
 #blankStage .layers{top:20px;right:20px}
 #blankStage .blankTransport{bottom:18px;left:20px;right:20px}
 #blankTimelineNote{font-size:13px;color:var(--dim);white-space:nowrap}
