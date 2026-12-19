@@ -3,6 +3,7 @@ import {box,group,part,material,canvasMat} from './displays.mjs'
 import {galleryItems,gallerySlots,gallerySizes,galleryFixtures,visibleMap,galleryTrips} from './gallery.mjs'
 import {makeVisitors,visibleGuests} from './visitors.mjs'
 import {cols,rows,point,poseAt,sides} from './engine.mjs'
+import {configureRenderer,physical} from './visuals.mjs'
 
 const brass=material('#c69952',.3,.5)
 const wood=material('#69402d',.48)
@@ -77,18 +78,18 @@ function plaque(parent,key,text,width,height){
 }
 export function galleryStage(canvas){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
- renderer.shadowMap.enabled=true
- renderer.shadowMap.type=THREE.PCFSoftShadowMap
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.015,70)
- scene.background=new THREE.Color('#e6e2d7')
- const sun=new THREE.DirectionalLight('#fff2e5',2.15),rim=new THREE.DirectionalLight('#f2fbff',1.5)
+ const quality=configureRenderer(renderer,scene,{background:'#e6e2d7',environmentKey:'hall'});quality.setMode('decision')
+ const sun=new THREE.DirectionalLight('#fff2e5',2.15),rim=new THREE.DirectionalLight('#f2fbff',1.5),fill=new THREE.DirectionalLight('#d6e8ff',.6)
  sun.position.set(-4,9,5);rim.position.set(4,4,-5)
+ fill.position.set(-4,5,-7)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.003
- scene.add(sun,rim,new THREE.HemisphereLight('#fffdf3','#bcae9b',1.35))
- box(scene,'#b1b2a8',0,-.18,0,40,.2,40)
- box(scene,'#d8c4a4',0,-.05,0,12,.1,8)
+ scene.add(sun,rim,fill,new THREE.HemisphereLight('#fffdf3','#bcae9b',1.35))
+ const floor=physical('#b8b9b0',{roughness:.86}),platform=physical('#d8c4a4',{roughness:.68,clearcoat:.12})
+ box(scene,floor,0,-.18,0,40,.2,40)
+ box(scene,platform,0,-.05,0,12,.1,8)
  for(let step=0;step<25;step++)box(scene,'#bca687',step/2-6,.001,0,.006,.002,8)
  for(const [cx,cz,width,depth,height] of galleryFixtures){
   const stand=group(scene,cx/4-6,0,cz/4-4)
@@ -193,5 +194,5 @@ export function galleryStage(canvas){
   return {count,pose,trip,endTime:data.endTime}
  }
  const transparentWall=new THREE.MeshStandardMaterial({color:'#88644e',transparent:true,opacity:.42})
- return {draw,arrive:(setup,visitor)=>{if(current!==setup)prepare(setup);return data.trips[visitor]}}
+ return {draw,arrive:(setup,visitor)=>{if(current!==setup)prepare(setup);return data.trips[visitor]},setQuality:quality.setMode}
 }

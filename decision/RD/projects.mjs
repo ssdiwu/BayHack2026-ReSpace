@@ -27,7 +27,7 @@ export function installProjects(rd){
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  const message=text=>get('teaMessage').textContent=text
  const current=()=>result?.candidates[holding?0:selected]?.setup??setup
- let stage,setup=initialGallery(),result,selected=0,holding=false,id='',undo=null,active=false
+ let stage,setup=initialGallery(),result,selected=0,holding=false,id='',undo=null,active=false,qualityMode='decision'
  const state={view:'detail',stamp:20.11,visitor:20,zone:false,traffic:false,playing:false}
  let last=0,frame=0
  const play=enabled=>{
@@ -223,6 +223,7 @@ export function installProjects(rd){
   if(state.view==='detail')play(false)
   draw()
  })
+ get('teaQuality').onclick=()=>{qualityMode=qualityMode==='cinematic'?'decision':'cinematic';stage.setQuality(qualityMode);tea.classList.toggle('filmMode',qualityMode==='cinematic');get('teaQuality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';get('teaQuality').setAttribute('aria-pressed',String(qualityMode==='cinematic'))}
  for(const [key,name] of [['teaZone','zone'],['teaHeat','traffic']])get(key).onclick=()=>{state[name]=!state[name];state.view='hall';draw()}
  const hold=get('teaHold')
  const compare=active=>{if(active===holding)return;holding=active;play(false);draw()}

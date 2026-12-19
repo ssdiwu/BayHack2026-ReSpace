@@ -141,5 +141,5 @@ export function createStudio(canvas){
   }
   stage(data,0,0,'3d',{camera:overhead,frame,arrange,heat:'none',cones:false,lines:false,labels:false,filter:()=>false})
  }
- return {draw,setSize,edit}
+ return {draw,setSize,edit,setQuality:stage.setQuality}
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import {box,group,material,part} from './displays.mjs'
 import {blankSite,library,strategies,faces,goals,isProduct,validateSite,applyProjectDraft,revise,studySite,rankSite,comparison,footprint,itemBy,productsOf} from './site.mjs'
 import {siteHandoffHtml} from './site-handoff.mjs'
+import {configureRenderer,physical,slabMaterial} from './visuals.mjs'
 
 const get=id=>document.getElementById(id),fmt=value=>Number(value).toFixed(2)
 const clone=value=>structuredClone(value)
@@ -12,27 +13,43 @@ const input=(name,value,step='.01')=>`<input name="${name}" type="number" step="
 const freshItem=(kind,index)=>{const row=library.find(item=>item[0]===kind)||library[0];return {id:`item-${Date.now().toString(36)}-${index}`,name:row[1],kind,east:2+index*.8,south:2+index*.65,width:row[2],depth:row[3],height:row[4],turn:0,face:0,mode:isProduct({kind})?'turn':'fixed',alt:row[4],parent:'',locked:false}}
 function renderer(canvas){
  const gl=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true}),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.05,100)
- gl.shadowMap.enabled=true;scene.background=new THREE.Color('#dfe5df')
- const sun=new THREE.DirectionalLight('#fff4dc',2.3);sun.position.set(-5,10,6);sun.castShadow=true;scene.add(sun,new THREE.HemisphereLight('#f7fff9','#879a92',1.2))
+ const quality=configureRenderer(gl,scene,{background:'#dfe5df',environmentKey:'ceramic'});quality.setMode('decision')
+ const sun=new THREE.DirectionalLight('#fff4dc',2.3);sun.position.set(-5,10,6);sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.008
+ const fill=new THREE.DirectionalLight('#cbe3ff',.7);fill.position.set(7,6,-8)
+ const ambient=new THREE.HemisphereLight('#f7fff9','#879a92',1.2)
+ const floorMaterial=physical('#d8cfb8',{roughness:.82,clearcoat:.08})
+ const wallMaterial=slabMaterial('ceramic-wall','#7f8884','#d7c8a4')
+ const slabLight=slabMaterial('ceramic-light','#d9d5c9','#8d968f')
+ const slabDark=slabMaterial('ceramic-dark','#566361','#c9b78d')
+ const walnut=physical('#765039',{roughness:.47,clearcoat:.13})
+ const cream=physical('#d8c6a5',{roughness:.64,clearcoat:.18})
+ scene.add(sun,fill,ambient)
  let root
  function draw(site,result,view='plan'){
   root?.removeFromParent();root=group(scene)
   const floor=box(root,'#e7dfce',site.width/2,-.08,site.depth/2,site.width,.16,site.depth,.04)
   floor.receiveShadow=true
   for(const item of site.items){
-   const area=footprint(site,item),node=group(root,item.east,0,item.south),tone=item.kind==='tile-wall'?'#566260':item.kind==='tile-island'?'#786b5b':item.kind==='selection-desk'?'#b08b61':item.kind==='meeting-table'?'#7b604b':item.kind==='barrier'?'#7e6655':item.kind==='table'?'#76513c':item.kind==='tile-slab'?'#a9a69c':'#5d8d7a'
+   const area=footprint(site,item),node=group(root,item.east,0,item.south),tone=item.kind==='tile-wall'?wallMaterial:item.kind==='tile-island'?slabDark:item.kind==='selection-desk'?cream:item.kind==='meeting-table'?walnut:item.kind==='barrier'?'#7e6655':item.kind==='table'?walnut:item.kind==='tile-slab'?(item.id==='tile-main'?slabDark:slabLight):'#5d8d7a'
    const body=box(node,tone,0,item.height/2,0,area.width,item.height,area.depth,.03)
    body.castShadow=true
    if(item.kind==='tile-wall'){
-    box(node,'#c8c1b4',0,item.height*.52,area.depth/2+.015,area.width*.92,.04,.025)
-    for(const x of [-.3,0,.3])box(node,'#8d908a',x*area.width,item.height*.52,area.depth/2+.03,.025,item.height*.82,.03)
+    for(const [x,finish] of [[-.31,slabDark],[0,slabLight],[.31,slabDark]])box(node,finish,x*area.width,item.height*.54,area.depth/2+.026,area.width*.275,item.height*.76,.035,.012)
+    box(node,physical('#292f2f',{roughness:.32,metalness:.18}),0,item.height*.965,area.depth/2+.03,area.width*.96,.035,.035,.012)
    }
    if(item.kind==='tile-island'){
-    box(node,'#cfc8b8',0,item.height+.03,0,area.width*.9,.06,area.depth*.9,.015)
-    box(node,'#4a5654',0,item.height+.08,0,area.width*.42,.04,area.depth*.72,.01)
+    box(node,slabLight,0,item.height+.03,0,area.width*.9,.06,area.depth*.9,.015)
+    for(const x of [-.7,0,.7])box(node,x===0?slabDark:slabLight,x*area.width*.34,item.height+.26,0,area.width*.22,.44,area.depth*.48,.018)
    }
-   if(item.kind==='selection-desk')box(node,'#d7c7a9',0,item.height+.03,0,area.width*.9,.05,area.depth*.85,.01)
-   if(item.kind==='meeting-table')box(node,'#b8a487',0,item.height+.025,0,area.width*.88,.05,area.depth*.78,.02)
+   if(item.kind==='selection-desk'){
+    box(node,slabLight,0,item.height+.03,0,area.width*.9,.05,area.depth*.85,.01)
+    for(const x of [-.36,0,.36])box(node,x===0?slabDark:slabLight,x*area.width,item.height+.20,0,.23,.32,.08,.01)
+   }
+   if(item.kind==='meeting-table'){
+    box(node,walnut,0,item.height+.025,0,area.width*.88,.05,area.depth*.78,.02)
+    for(const x of [-.35,.35])box(node,physical('#4b6d60',{roughness:.76}),x*area.width*.82,.38,0,.32,.7,.32,.06)
+   }
    if(isProduct(item)){const marker=box(node,'#d9b667',0,item.height+.012,0,Math.min(.28,area.width*.5),.025,Math.min(.18,area.depth*.5),.01);marker.rotation.y=item.turn*Math.PI/180}
   }
   if(Array.isArray(result?.routes)){
@@ -49,11 +66,12 @@ function renderer(canvas){
   else{const distance=Math.max(site.width,site.depth)*1.05;camera.position.set(site.width/2+distance*.72,distance*.78,site.depth/2+distance*.72);camera.lookAt(site.width/2,0,site.depth/2)}
   camera.updateProjectionMatrix();gl.render(scene,camera)
  }
- return {draw}
+ return {draw,setQuality:quality.setMode}
 }
 export function installBlank({openHub}){
  const app=get('blankApp'),hub=get('hub'),panel=get('blankPanel'),dialog=get('blankDialog'),body=get('blankBody')
  let site=blankSite(),stage=renderer(get('blankSpace')),result=null,view='plan',saved=null,confirmation=''
+ let qualityMode='decision'
  const message=text=>get('blankMessage').textContent=text
  const show=(title,html)=>{get('blankHeading').textContent=title;body.innerHTML=html;if(!dialog.open)dialog.showModal()}
  const refresh=()=>{const candidate=result?.rows[result.best>=0?result.best:0],activeSite=candidate?.config??site,main=itemBy(activeSite,activeSite.main);get('blankTitle').textContent=activeSite.name||'用户自建项目';get('blankNote').textContent=main?`${main.name} · ${activeSite.width} × ${activeSite.depth} m`:'输入场地与物料';get('blankProjectLabel').textContent=activeSite.caseNote?'佛山建筑陶瓷展位 / 高端岩板案例':'新建空白场地 / 用户自建项目';stage.draw(activeSite,candidate?{...result,routes:candidate.routes}:null,view)}
@@ -106,6 +124,7 @@ export function installBlank({openHub}){
  function apply(){
   try{const products=productsOf(site);if(!products.length)throw Error('至少添加一个展品。');site.main=site.main&&products.some(item=>item.id===site.main)?site.main:products[0].id;site.protect=site.protect&&products.some(item=>item.id===site.protect)?site.protect:'none';validateSite(site,true);result=studySite(site);confirmation='';render();message('本轮候选由当前自建项目生成。')}catch(error){message(error.message)}}
  panel.onclick=event=>{const action=event.target.closest('[data-action]')?.dataset.action;if(!action)return;if(action==='edit')editor();if(action==='run')apply();if(action==='witness'&&result?.best>=0){const info=comparison(result,result.best);message(info.witness?`访次 #${info.witness.visit}，${info.witness.item.name} 在同一视点从${info.witness.observations[0]}变为${info.witness.observations[1]}。`:'未找到可视差异，保持结果。')}if(action==='approve'&&result?.best>=0&&!confirmation){const id='SITE-'+crypto.randomUUID().slice(0,8).toUpperCase();const visual=get('blankSpace').toDataURL('image/png');const report=siteHandoffHtml(site,result,id,visual);confirmation=id;const anchor=document.createElement('a');anchor.download=`易场-${id}-自建项目建议单.html`;anchor.href=URL.createObjectURL(new Blob([report],{type:'text/html;charset=utf-8'}));anchor.click();render();message(`已确认 ${id}，HTML 现场单已下载。`)}if(action==='withdraw'&&confirmation){confirmation='';render();message('确认已撤回，原下载单仅作追溯，请勿继续执行。')}}
+ get('blankQuality').onclick=()=>{qualityMode=qualityMode==='cinematic'?'decision':'cinematic';stage.setQuality(qualityMode);app.classList.toggle('filmMode',qualityMode==='cinematic');get('blankQuality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';get('blankQuality').setAttribute('aria-pressed',String(qualityMode==='cinematic'))}
  get('blankEdit')?.addEventListener('click',editor)
  get('blankClose').onclick=()=>dialog.close();get('blankBack').onclick=openHub;get('blankReset').onclick=()=>{const previousConfirmation=confirmation;site=blankSite();result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。`: '空白项目已重置。')};get('blankSave').onclick=()=>{saved=clone(site);localStorage.setItem('respace.blank.site',JSON.stringify(site));message('原案已保存在本机。')};get('blankLoad').onclick=()=>{try{const previousConfirmation=confirmation;site=JSON.parse(localStorage.getItem('respace.blank.site'));if(!site)throw Error('没有可读取的原案。');validateSite(site);result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。已恢复本机原案。`:'已读取本机原案。')}catch(error){message(error.message||'没有可读取的原案。')}};document.querySelectorAll('[data-blank-view]').forEach(button=>button.onclick=()=>{view=button.dataset.blankView;refresh()})
  render();return {open(initial){site=initial?clone(initial):blankSite();result=null;confirmation='';view='plan';app.classList.remove('preparing');hub.hidden=true;app.hidden=false;render()}}

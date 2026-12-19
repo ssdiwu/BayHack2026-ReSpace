@@ -21,7 +21,7 @@
   <section id="teaStage" aria-label="茶器巡展三维场景">
    <canvas id="teaSpace" aria-label="三维器物、展台与客流"></canvas>
    <div class="camera"><button data-tea-view="hall">全场</button><button data-tea-view="detail">器物</button><button data-tea-view="eye">眼位</button></div>
-   <div class="layers"><button id="teaZone">可视区</button><button id="teaHeat">客流热力</button></div>
+   <div class="layers"><button id="teaQuality" aria-pressed="false">电影模式</button><button id="teaZone">可视区</button><button id="teaHeat">客流热力</button></div>
    <div class="caption"><div><strong id="teaTitle"></strong><span id="teaNote"></span></div><button id="teaHold" hidden>按住看原案</button></div>
    <div class="transport"><button id="teaPlay">暂停</button><input type="range" min="0" step=".01" id="teaTime" aria-label="全场时钟，含末位访客离场"><output id="teaClock"></output><button id="teaNext">换一位</button></div>
   </section>
@@ -32,7 +32,7 @@
 <div id="blankApp" class="preparing">
  <header><button class="brand" id="blankBack">‹ 项目</button><div class="project" id="blankProjectLabel">新建空白场地 <span>/</span> 用户自建项目</div><nav><button id="blankSave">保存原案</button><button id="blankLoad">读取原案</button><button id="blankReset">清空</button></nav></header>
  <main>
-  <section id="blankStage"><canvas id="blankSpace" aria-label="自建项目三维场景"></canvas><div class="camera"><button data-blank-view="plan">全场</button><button data-blank-view="detail">主品</button></div><div class="caption"><div><strong id="blankTitle">还没有场地</strong><span id="blankNote"></span></div></div></section>
+  <section id="blankStage"><canvas id="blankSpace" aria-label="自建项目三维场景"></canvas><div class="camera"><button data-blank-view="plan">全场</button><button data-blank-view="detail">主品</button></div><div class="layers"><button id="blankQuality" aria-pressed="false">电影模式</button></div><div class="caption"><div><strong id="blankTitle">还没有场地</strong><span id="blankNote"></span></div></div></section>
   <aside><div id="blankPanel"></div><p id="blankMessage" role="status"></p></aside>
  </main>
  <dialog id="blankDialog" aria-labelledby="blankHeading"><div class="bar"><h2 id="blankHeading"></h2><button id="blankClose">关闭</button></div><div id="blankBody"></div></dialog>

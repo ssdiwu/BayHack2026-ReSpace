@@ -20,6 +20,7 @@ const history=[]
 const initialState=()=>({stamp:20.11,visitor:5,view:'close',partner:0,heat:false,cones:false,speed:1,playing:!quiet.matches,index:0})
 let state=initialState(),config=structuredClone(projectDefaults),data=projectData(config)
 let studio,worker,entry,replay,hold,editor,mode='intro',progress=[],last=0,stagedGoal=config.goal
+let qualityMode='decision'
 const solverUrl=URL.createObjectURL(new Blob([document.getElementById('solver').textContent],{type:'text/javascript'}))
 const session=Date.now().toString(36).toUpperCase()
 const endTime=()=>Math.max(...data.trips.map(trip=>trip.arrival+trip.seconds))
@@ -409,6 +410,7 @@ get('time').oninput=()=>{
 get('next').onclick=()=>{toggle(false);tell('');nextVisitor();sync();draw()}
 get('heat').onclick=()=>{state.heat=!state.heat;chooseView('3d')}
 get('zones').onclick=()=>{state.cones=!state.cones;chooseView('3d')}
+get('quality').onclick=()=>{qualityMode=qualityMode==='cinematic'?'decision':'cinematic';studio.setQuality(qualityMode);get('rdApp').classList.toggle('filmMode',qualityMode==='cinematic');get('quality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';pressed(get('quality'),qualityMode==='cinematic');draw()}
 function compare(active){
  if(hold===active)return
  hold=active
@@ -423,7 +425,8 @@ holdButton.onkeyup=holdButton.onblur=()=>compare(false)
 window.onblur=()=>{if(hold)compare(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)toggle(false)})
 try{
- studio=createStudio(get('space'))
+studio=createStudio(get('space'))
+studio.setQuality('decision')
  installAssistant({readProject:()=>({config}),adopt:({config:next,version,study})=>{
   if(projectVersion(config)!==version)return tell('这份建议已过期，请重新试排。')
   stagedGoal=1

@@ -4,6 +4,7 @@ import {overlay} from './floor.mjs'
 import {makeVisitors,visibleGuests} from './visitors.mjs'
 import {buildStation,material,box,group,part} from './displays.mjs'
 import {panelCenter} from './specs.mjs'
+import {configureRenderer,physical} from './visuals.mjs'
 
 function label(parent,text,x,y,z,width,height,background){
  const art=document.createElement('canvas')
@@ -27,10 +28,8 @@ function label(parent,text,x,y,z,width,height,background){
 export function createStage(canvas,width=1440,height=960){
  const gl=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
  gl.setSize(width,height,false)
- gl.shadowMap.enabled=true
- gl.shadowMap.type=THREE.PCFSoftShadowMap
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,width/height,.035,100)
- scene.background=new THREE.Color('#dae2dd')
+ const quality=configureRenderer(gl,scene,{background:'#dae2dd',environmentKey:'hall'});quality.setMode('decision')
  const light=new THREE.DirectionalLight(0xfff1e1,2.16)
  light.position.set(-3,11,6)
  light.castShadow=true
@@ -40,9 +39,11 @@ export function createStage(canvas,width=1440,height=960){
  light.shadow.mapSize.set(2048,2048)
  const edge=new THREE.DirectionalLight(0xd6e8ff,1.25)
  edge.position.set(3,3,-4)
- scene.add(light,edge,new THREE.HemisphereLight(0xfffaf0,0xb7b3a8,1.25))
+ const fill=new THREE.DirectionalLight(0xd2e6ff,.52)
+ fill.position.set(-5,5,-6)
+ scene.add(light,edge,fill,new THREE.HemisphereLight(0xfffaf0,0xb7b3a8,1.25))
  const dark=material('#16473f'),walnut=material('#9d6746')
- box(scene,'#d8cebc',0,-.11,0,12,.2,8,.04)
+ box(scene,physical('#d8cebc',{roughness:.82,clearcoat:.08}),0,-.11,0,12,.2,8,.04)
  const grid=new THREE.GridHelper(12,12,'#ada89b','#bcb4a8')
  grid.scale.z=2/3
  grid.position.y=.002
@@ -190,5 +191,6 @@ export function createStage(canvas,width=1440,height=960){
   return {count,pose}
  }
  Object.assign(render,{scene,camera,renderer:gl,stations})
+ render.setQuality=quality.setMode
  return render
 }
