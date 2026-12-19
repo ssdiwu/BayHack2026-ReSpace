@@ -53,6 +53,8 @@ function renderer(canvas){
     lamp.position.set(0,item.height,0);lamp.userData={target:[item.targetEast,item.targetSouth],beam:item.beam};node.add(lamp)
     const beam=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(Number(item.beam||35)*Math.PI/360)*distance,.82*distance,24,1,true),new THREE.MeshBasicMaterial({color:item.color||'#fff1d6',transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}))
     beam.position.set(0,item.height,0);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),direction);node.add(beam)
+    const targetMarker=new THREE.Mesh(new THREE.SphereGeometry(.14,16,10),new THREE.MeshBasicMaterial({color:'#f3c75f'}))
+    targetMarker.position.set((item.targetEast??item.east)-item.east,.04,(item.targetSouth??item.south)-item.south);targetMarker.userData={lightTarget:true,itemId:item.id};node.add(targetMarker)
    }
    if(item.kind==='tile-wall'){
     const frame=physical('#293333',{roughness:.35,metalness:.2})
@@ -160,7 +162,7 @@ export function installBlank({openHub}){
    ${activeSite.caseNote?`<p class="caseNote">${escapeHtml(activeSite.caseNote)}</p>`:''}
    <p>${activeSite.width} × ${activeSite.depth} m　·　${activeSite.edges.filter(edge=>edge.open).length} 面开放　·　${main?`主品 ${escapeHtml(main.name)}`:'未选主品'}</p>${measurements?`<section class="siteMeasures"><h3>物料占地与四边距 · m</h3>${measurements}</section>`:''}
    ${result?`${confirmation?`<div class="stamp">已确认试摆 · ${escapeHtml(confirmation)}</div>`:''}<h1>${result.best>=0?escapeHtml(result.rows[result.best].label):'没有满足限制的方案'}</h1><p>${result.best>=0?`原案 ${result.rows[0].score} → 建议 ${result.rows[result.best].score} 次。${escapeHtml(result.rows[result.best].issues.join('、')||'通过本轮限制。')}`:'不放宽限制，请调整底线或保护对象。'}</p>${result.rows.map((row,index)=>`<button class="compare ${index===result.best?'current':''}" data-row="${index}"><span>${escapeHtml(row.label)}</span><span class="track"><i style="width:${100*row.score/Math.max(1,...result.rows.map(item=>item.score))}%"></i></span><b>${row.score}</b><em>${row.issues.length?'受限':index===result.best?'建议':'通过'}</em></button>`).join('')}<div class="acts">${result.best>=0&&!confirmation?`<button data-action="witness">看实际视点</button><button data-action="approve" class="primary">确认建议并导出</button>`:confirmation?'<button data-action="withdraw">撤回确认</button>':''}<button data-action="edit">修改项目</button></div>`:`<p>建议流程：添加展具 → 添加展品 → 选择主品和保护对象 → 开始试排。</p><div class="acts"><button data-action="edit" class="primary">配置空白场地</button>${products.length?'<button data-action="run">开始试排</button>':''}</div>`}
-   <p class="muted">当前规则支持固定、换向、往复停转、升降和灯光联动候选。统一时间轴用于回放展示状态，真实注视、照度和机械安全仍待现场复核。${site.items.some(item=>item.mode==='turn')?'展品朝向已进入候选。':''}${site.items.some(item=>item.kind==='light')?' 全场视图可直接拖动灯具，目标点和光束参数会保留。':''}</p>`
+   <p class="muted">当前规则支持固定、换向、往复停转、升降和灯光联动候选。统一时间轴用于回放展示状态，真实注视、照度和机械安全仍待现场复核。${site.items.some(item=>item.mode==='turn')?'展品朝向已进入候选。':''}${site.items.some(item=>item.kind==='light')?' 全场视图可直接拖动灯具或黄色目标点，目标点和光束参数会保留。':''}</p>`
   refresh()
  }
  function apply(){
@@ -174,27 +176,34 @@ export function installBlank({openHub}){
  get('blankEdit')?.addEventListener('click',editor)
  get('blankClose').onclick=()=>dialog.close();get('blankBack').onclick=openHub;get('blankReset').onclick=()=>{const previousConfirmation=confirmation;site=blankSite();result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。`: '空白项目已重置。')};get('blankSave').onclick=()=>{saved=clone(site);localStorage.setItem('respace.blank.site',JSON.stringify(site));message('原案已保存在本机。')};get('blankLoad').onclick=()=>{try{const previousConfirmation=confirmation;site=JSON.parse(localStorage.getItem('respace.blank.site'));if(!site)throw Error('没有可读取的原案。');validateSite(site);result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。已恢复本机原案。`:'已读取本机原案。')}catch(error){message(error.message||'没有可读取的原案。')}};document.querySelectorAll('[data-blank-view]').forEach(button=>button.onclick=()=>{view=button.dataset.blankView;refresh()})
  const pickItem=point=>site.items.slice().reverse().find(item=>{const area=footprint(site,item);return Math.abs(point[0]-item.east)<=area.width/2&&Math.abs(point[1]-item.south)<=area.depth/2})
+ const pickTarget=point=>site.items.find(item=>item.kind==='light'&&Math.hypot(point[0]-(item.targetEast??item.east),point[1]-(item.targetSouth??item.south))<=.28)
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value))
  canvas.addEventListener('pointerdown',event=>{
   if(view!=='plan'||playing)return
-  const point=stage.groundPoint(event),item=point&&pickItem(point)
-  if(!item||item.locked)return
-  drag={item,origin:{east:item.east,south:item.south},offset:[point[0]-item.east,point[1]-item.south]}
+  const point=stage.groundPoint(event),target=point&&pickTarget(point),item=point&&!target&&pickItem(point)
+  if(target&&!target.locked)drag={item:target,type:'target',origin:{east:target.targetEast,south:target.targetSouth},offset:[point[0]-target.targetEast,point[1]-target.targetSouth]}
+  else if(item&&!item.locked)drag={item,type:'light',origin:{east:item.east,south:item.south},offset:[point[0]-item.east,point[1]-item.south]}
+  else return
   canvas.setPointerCapture(event.pointerId);canvas.parentElement.classList.add('dragging');play(false)
  })
  canvas.addEventListener('pointermove',event=>{
   if(!drag)return
   const point=stage.groundPoint(event);if(!point)return
-  const area=footprint(site,drag.item)
-  drag.item.east=clamp(point[0]-drag.offset[0],area.width/2,site.width-area.width/2)
-  drag.item.south=clamp(point[1]-drag.offset[1],area.depth/2,site.depth-area.depth/2)
+  if(drag.type==='target'){
+   drag.item.targetEast=clamp(point[0]-drag.offset[0],0,site.width)
+   drag.item.targetSouth=clamp(point[1]-drag.offset[1],0,site.depth)
+  }else{
+   const area=footprint(site,drag.item)
+   drag.item.east=clamp(point[0]-drag.offset[0],area.width/2,site.width-area.width/2)
+   drag.item.south=clamp(point[1]-drag.offset[1],area.depth/2,site.depth-area.depth/2)
+  }
   result=null;refresh()
  })
  const finishDrag=()=>{
   if(!drag)return
   canvas.parentElement.classList.remove('dragging')
-  try{validateSite(site);confirmation='';render();message('物料位置已改变，旧建议失效。请重新试排。')}
-  catch(error){drag.item.east=drag.origin.east;drag.item.south=drag.origin.south;refresh();message(error.message)}
+  try{validateSite(site);confirmation='';render();message(drag.type==='target'?'灯光目标点已改变，旧建议失效。请重新试排。':'物料位置已改变，旧建议失效。请重新试排。')}
+  catch(error){if(drag.type==='target'){drag.item.targetEast=drag.origin.east;drag.item.targetSouth=drag.origin.south}else{drag.item.east=drag.origin.east;drag.item.south=drag.origin.south}refresh();message(error.message)}
   drag=null
  }
  canvas.addEventListener('pointerup',finishDrag);canvas.addEventListener('pointercancel',finishDrag);canvas.addEventListener('lostpointercapture',finishDrag)
