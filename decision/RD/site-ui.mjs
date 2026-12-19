@@ -38,14 +38,14 @@ function renderer(canvas){
  let root
  function draw(site,result,view='plan',time=0){
   root?.removeFromParent();root=group(scene)
-  const floor=box(root,'#e7dfce',site.width/2,-.08,site.depth/2,site.width,.16,site.depth,.04)
+  const floor=box(root,floorMaterial,site.width/2,-.08,site.depth/2,site.width,.16,site.depth,.05)
   floor.receiveShadow=true
   for(const item of site.items){
    const area=footprint(site,item),node=group(root,item.east,0,item.south),tone=item.kind==='tile-wall'?wallMaterial:item.kind==='tile-island'?slabDark:item.kind==='selection-desk'?cream:item.kind==='meeting-table'?walnut:item.kind==='light'?'#262f2f':item.kind==='barrier'?'#7e6655':item.kind==='table'?walnut:item.kind==='tile-slab'?(item.id==='tile-main'?slabDark:slabLight):'#5d8d7a'
    const presentation=item.presentation
    if(item.mode==='pingpong'&&presentation)node.rotation.y=angleAt(presentation,time)*Math.PI/180
    if(item.mode==='lift'&&presentation){const parent=itemBy(site,item.parent);node.position.y=heightAt(presentation,time)-(parent?.height??0)}
-   const body=box(node,tone,0,item.height/2,0,area.width,item.height,area.depth,.03)
+   const body=box(node,tone,0,item.height/2,0,area.width,item.height,area.depth,.045)
    body.castShadow=true
    if(item.kind==='light'){
     const lamp=new THREE.PointLight(item.color||'#fff1d6',Number(item.intensity||70)/12,Math.max(2,Math.max(site.width,site.depth)),2)
@@ -55,19 +55,24 @@ function renderer(canvas){
     beam.position.set(0,item.height,0);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),direction);node.add(beam)
    }
    if(item.kind==='tile-wall'){
-    for(const [x,finish] of [[-.31,slabDark],[0,slabLight],[.31,slabDark]])box(node,finish,x*area.width,item.height*.54,area.depth/2+.026,area.width*.275,item.height*.76,.035,.012)
-    box(node,physical('#292f2f',{roughness:.32,metalness:.18}),0,item.height*.965,area.depth/2+.03,area.width*.96,.035,.035,.012)
+    const frame=physical('#293333',{roughness:.35,metalness:.2})
+    for(const [x,finish] of [[-.31,slabDark],[0,slabLight],[.31,slabDark]]){box(node,finish,x*area.width,item.height*.54,area.depth/2+.026,area.width*.275,item.height*.76,.045,.025);box(node,frame,x*area.width-area.width*.145,item.height*.54,area.depth/2+.055,.025,item.height*.78,.055,.008);box(node,frame,x*area.width+area.width*.145,item.height*.54,area.depth/2+.055,.025,item.height*.78,.055,.008)}
+    box(node,frame,0,item.height*.965,area.depth/2+.03,area.width*.96,.07,.055,.012)
+    box(node,frame,0,.08,area.depth/2+.03,area.width*.96,.14,.055,.012)
    }
    if(item.kind==='tile-island'){
-    box(node,slabLight,0,item.height+.03,0,area.width*.9,.06,area.depth*.9,.015)
+    box(node,slabLight,0,item.height+.03,0,area.width*.9,.08,area.depth*.9,.025)
+    for(const x of [-1,1])for(const z of [-1,1])box(node,walnut,x*area.width*.34,.45,z*area.depth*.32,.12,.9,.12,.018)
     for(const x of [-.7,0,.7])box(node,x===0?slabDark:slabLight,x*area.width*.34,item.height+.26,0,area.width*.22,.44,area.depth*.48,.018)
    }
    if(item.kind==='selection-desk'){
-    box(node,slabLight,0,item.height+.03,0,area.width*.9,.05,area.depth*.85,.01)
+    box(node,slabLight,0,item.height+.03,0,area.width*.9,.08,area.depth*.85,.025)
+    for(const x of [-1,1])box(node,walnut,x*area.width*.36,.48,0,.12,.96,.12,.018)
     for(const x of [-.36,0,.36])box(node,x===0?slabDark:slabLight,x*area.width,item.height+.20,0,.23,.32,.08,.01)
    }
    if(item.kind==='meeting-table'){
-    box(node,walnut,0,item.height+.025,0,area.width*.88,.05,area.depth*.78,.02)
+    box(node,walnut,0,item.height+.025,0,area.width*.88,.08,area.depth*.78,.025)
+    for(const x of [-1,1])for(const z of [-1,1])box(node,walnut,x*area.width*.34,.36,z*area.depth*.3,.10,.72,.10,.014)
     for(const x of [-.35,.35])box(node,physical('#4b6d60',{roughness:.76}),x*area.width*.82,.38,0,.32,.7,.32,.06)
    }
    if(item.mode==='light'&&presentation){
