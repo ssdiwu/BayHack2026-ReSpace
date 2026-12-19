@@ -42,15 +42,16 @@ export function configureRenderer(renderer,scene,{background='#dce5e1',environme
  scene.environment=environment(renderer,environmentKey)
  scene.environmentIntensity=.72
  scene.fog=new THREE.FogExp2(background,.012)
- let mode='cinematic'
+ const cinematicCapable=!!renderer.capabilities?.isWebGL2&&!!scene.environment
+ let mode=cinematicCapable?'cinematic':'decision'
  const setMode=next=>{
-  mode=next==='cinematic'?'cinematic':'decision'
+  mode=next==='cinematic'&&cinematicCapable?'cinematic':'decision'
   renderer.toneMappingExposure=mode==='cinematic'?1.02:.94
   scene.environmentIntensity=mode==='cinematic'?.72:.58
   if(scene.fog)scene.fog.density=mode==='cinematic'?.012:0
   return mode
  }
- return {setMode,mode:()=>mode}
+ return {setMode,mode:()=>mode,cinematicCapable}
 }
 
 export function physical(color,{roughness=.58,metalness=0,clearcoat=0.08,clearcoatRoughness=.55}={}){

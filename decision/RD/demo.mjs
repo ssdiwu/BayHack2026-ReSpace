@@ -410,7 +410,7 @@ get('time').oninput=()=>{
 get('next').onclick=()=>{toggle(false);tell('');nextVisitor();sync();draw()}
 get('heat').onclick=()=>{state.heat=!state.heat;chooseView('3d')}
 get('zones').onclick=()=>{state.cones=!state.cones;chooseView('3d')}
-get('quality').onclick=()=>{qualityMode=qualityMode==='cinematic'?'decision':'cinematic';studio.setQuality(qualityMode);get('rdApp').classList.toggle('filmMode',qualityMode==='cinematic');get('quality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';pressed(get('quality'),qualityMode==='cinematic');draw()}
+get('quality').onclick=()=>{qualityMode=studio.setQuality(qualityMode==='cinematic'?'decision':'cinematic');get('rdApp').classList.toggle('filmMode',qualityMode==='cinematic');get('quality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';pressed(get('quality'),qualityMode==='cinematic');draw()}
 function compare(active){
  if(hold===active)return
  hold=active

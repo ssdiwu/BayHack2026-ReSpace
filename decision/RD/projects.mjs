@@ -223,7 +223,7 @@ export function installProjects(rd){
   if(state.view==='detail')play(false)
   draw()
  })
- get('teaQuality').onclick=()=>{qualityMode=qualityMode==='cinematic'?'decision':'cinematic';stage.setQuality(qualityMode);tea.classList.toggle('filmMode',qualityMode==='cinematic');get('teaQuality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';get('teaQuality').setAttribute('aria-pressed',String(qualityMode==='cinematic'))}
+ get('teaQuality').onclick=()=>{qualityMode=stage.setQuality(qualityMode==='cinematic'?'decision':'cinematic');tea.classList.toggle('filmMode',qualityMode==='cinematic');get('teaQuality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';get('teaQuality').setAttribute('aria-pressed',String(qualityMode==='cinematic'))}
  for(const [key,name] of [['teaZone','zone'],['teaHeat','traffic']])get(key).onclick=()=>{state[name]=!state[name];state.view='hall';draw()}
  const hold=get('teaHold')
  const compare=active=>{if(active===holding)return;holding=active;play(false);draw()}
