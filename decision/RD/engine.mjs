@@ -1,6 +1,7 @@
 import {catalog,tableSize,originalAngles,trialAngles,reachRadius,halfAngle,validAngle,radians,panelCenter,screenOffset} from './specs.mjs'
 export const cols=49, rows=33, total=cols*rows
 export const slots=[[10,8],[24,8],[38,8],[10,21],[24,21],[38,21]]
+export const stationAt=(env,slot)=>env.parallel?[[18,8],[24,8],[30,8]][slot]:slots[slot]
 export const products=catalog.map(spec=>spec.name)
 export const size=products.map(()=>tableSize)
 export const names=['①','②','③','④','⑤','⑥']
@@ -15,7 +16,7 @@ export const defaults={wall:-1,inflow:[40,20,15,25],pattern:0,preference:0,parti
  angles:originalAngles,threshold:5,goal:0,cap:0,limit:0,locks:[true,true,true],turnOnly:true}
 export const example={...defaults,angles:trialAngles}
 export const demandKey=env=>JSON.stringify([env.wall,env.inflow,env.pattern,env.mix,env.partition])
-export const scenarioKey=env=>demandKey(env)+'/'+env.preference+'/'+env.angles.join('.')+'/'+env.threshold
+export const scenarioKey=env=>demandKey(env)+'/'+env.preference+'/'+env.angles.join('.')+'/'+env.threshold+'/'+Number(!!env.parallel)
 export function validate(env){
  const numbers=(values,count,max)=>Array.isArray(values)&&values.length===count&&values.every(num=>Number.isInteger(num)&&num>=0&&num<=max)
  if(!env||![-1,0,1,2,3].includes(env.wall)||![0,1,2,3].includes(env.pattern)||![0,1].includes(env.preference)||typeof env.partition!=='boolean')throw Error('请检查开放面、去向或路径偏好。')
@@ -41,7 +42,7 @@ const graph=Array.from({length:total},(_,i)=>{
 })
 function occupancy(env,layout=[]){
  const blocked=new Uint8Array(total)
- const boxes=fixtures(env).concat(layout.map((slot,index)=>[...slots[slot],...size[index].map(value=>value*4)]))
+ const boxes=fixtures(env).concat(layout.map((slot,index)=>[...stationAt(env,slot),...size[index].map(value=>value*4)]))
  for(const [cx,cz,width,depth] of boxes){
   for(let row=1;row<rows-1;row++)for(let col=1;col<cols-1;col++)
    if(Math.abs(cx-col)<width/2+1.2&&Math.abs(cz-row)<depth/2+1.2)blocked[idx(col,row)]=1
@@ -161,7 +162,7 @@ export function place(l,i,slot){
 export const moves=(l,b=start)=>l.reduce((n,s,i)=>n+Number(s!==b[i]),0)
 const memo=new Map()
 const zeros=()=>products.map(()=>0)
-function intercepted(origin,end,box){
+export function intercepted(origin,end,box){
  let low=0,high=1
  for(let axis=0;axis<3;axis++){
   const step=end[axis]-origin[axis]
@@ -183,7 +184,7 @@ function exposure(layout,env){
  })
  const field=Array.from({length:total},()=>[])
  layout.forEach((slot,index)=>{
-  const [cx,cz]=slots[slot],angle=radians(env.angles[index])
+  const [cx,cz]=stationAt(env,slot),angle=radians(env.angles[index])
   const normal=[Math.sin(angle),Math.cos(angle)]
   const [shift,retreat]=screenOffset(index,env.angles[index])
   const target=[cx/4+shift,panelCenter(index),cz/4+retreat]
@@ -310,7 +311,7 @@ function record(stats,guest,trip){
 }
 export function simulate(layout,env=defaults,detail=false,batch=cohort(env)){
  validate(env)
- if(!valid(layout)||batch.id!==demandKey(env)||batch.trips.length!==sampleSize)throw Error('布局或配对访次不匹配。')
+ if(!valid(layout)||env.parallel&&layout.some(slot=>slot>2)||batch.id!==demandKey(env)||batch.trips.length!==sampleSize)throw Error('布局或配对访次不匹配。')
  const id=key(layout)+'/'+scenarioKey(env)
  if(!detail&&memo.has(id))return memo.get(id)
  const router=gpath(layout,env),field=exposure(layout,env),all=counts(),bySide=sides.map(counts),heat=new Uint16Array(total),trips=[]
@@ -318,7 +319,7 @@ export function simulate(layout,env=defaults,detail=false,batch=cohort(env)){
  const sideHeat=detail?sides.map(()=>new Uint16Array(total)):null
  const checkpoint=idx(...service(env))
  for(const guest of batch.trips){
-  const slot=slots[layout[guest.target]]
+  const slot=stationAt(env,layout[guest.target])
   const via=guest.type===0?null:guest.type===1?checkpoint:idx(slot[0]+guest.off,slot[1]+3)
   const route=router({...guest,via})
   const trip=typeof route==='string'?{error:route,path:[],mask:0,meters:0,seconds:0,visible:0,stops:[]}:behavior(guest,route,field,env,detail)

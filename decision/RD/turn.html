@@ -1,0 +1,38 @@
+<section class="wrap sim" id="rotation">
+<div class="simheading"><div><div class="overline">品牌体验　/　RD280U · 设备选型</div>
+<h2>为了展示 MoonHalo，值得加转盘吗？</h2>
+<p>比较同一批 1,000 次来访。青色是屏幕正面，琥珀色是背环方向。几何机会不能证明注视或读懂代码。</p></div>
+<button id="resetDrive">恢复默认</button></div>
+<form id="drives">
+ <label>目标<select name="goal"></select></label>
+ <label>展桌<select name="parallel"><option value="0">错开展示</option><option value="1">并排 · 同一画面</option></select></label>
+ <label>开放面<select name="wall"><option value="-1">四面开放</option><option value="0">北墙</option><option value="1">东墙</option><option value="2">南墙</option><option value="3">西墙</option></select></label>
+ <label>正面连续秒<input name="front" type="number" min=".1" max="10" step=".1" value="2" required></label>
+ <label>背环连续秒<input name="rear" type="number" min=".1" max="10" step=".1" value="1" required></label>
+ <label>本场增量成本 / 元<input name="price" type="number" min="0" max="1000000" step=".01" placeholder="待报价"></label>
+ <label>A 固定整机角度<input name="fixed" type="number" min="0" max="359" value="0" required></label>
+ <label>B 展示方式<select name="direction"><option value="1">顺时针</option><option value="-1">逆时针</option><option value="0">固定</option></select></label>
+ <label>B 每圈<select name="period"><option>15</option><option selected>30</option><option>60</option><option>120</option></select></label>
+ <label>B 整机起始角<input name="initial" type="number" min="0" max="359" value="0" required></label>
+ <label>两案支架相对角度<input name="swivel" type="number" min="-15" max="15" value="0" required></label>
+ <button class="launch" type="submit">按参数重算</button>
+</form>
+<p id="driveStatus" role="status"></p>
+<div class="labmain">
+ <div class="simstage">
+  <div class="labbar"><div><button id="fixed">A 固定</button><button id="candidate">B 试验</button></div>
+  <div><button data-cam="3d">全场</button><button data-cam="close">展桌</button><button data-cam="product">整机</button><button data-cam="eye">访客视点</button></div></div>
+  <div id="sfFrame"><canvas id="world" aria-label="同一时刻的 RD 系列展位，青色为正面，琥珀为背面"></canvas></div>
+  <div class="labbar"><button id="run">播放</button><input id="seek" type="range" aria-label="全场时钟" min="0" step=".01"><select aria-label="播放速度" id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="8">8×</option></select></div>
+  <output id="stamp"></output>
+  <div class="sfvisit"><button id="followNext">换一位在场访客</button><button id="gain">看新增</button><button id="loss">看失去</button><button id="pair">看同点两屏</button><label class="check"><input id="showZones" type="checkbox" checked>角度范围</label></div>
+  <div id="visitorInfo"></div>
+ </div>
+ <div class="sfpanel"><div class="sflabel">配对仿真 · 全场访次</div>
+  <h3 id="judgement" aria-live="polite"></h3><div id="headline"></div>
+  <div id="summary"></div><p id="budget"></p>
+  <div class="sffollow"><button id="download" class="launch">下载转盘建议单 ↓</button></div>
+ </div>
+</div>
+<section id="details"></section>
+</section>

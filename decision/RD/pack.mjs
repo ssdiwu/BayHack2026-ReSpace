@@ -6,12 +6,14 @@ const license=readFileSync('../workbench/vendor/THREE-LICENSE.txt','utf8')
 mkdirSync('dist',{recursive:true})
 if(process.argv[2]==='app'){
  const read=name=>readFileSync('RD/'+name,'utf8')
+ for(const turn of [false,true]){
  const page=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>易场 ReSpace · RD 展位仿真</title>
  <style>${read('base.css')}\n${read('sim.css')}</style>
- <header><div class="wrap"><strong>ReSpace　易场</strong><nav><a href="#flow">动线仿真</a><a href="#sfOutcomes">停留对照</a><a href="#sfField">现场复核</a></nav></div></header>
- <main>${read('lab.html')}</main><script type="module">${await bundle('RD/exhibition.mjs')}</script></html>`
- writeFileSync('dist/易场-RD多面展位仿真.html',page)
+ <header><div class="wrap"><strong>ReSpace　易场</strong><nav>${turn?'<a href="易场-RD多面展位仿真.html">动线仿真</a><a href="#details">分来向</a>':'<a href="易场-RD转盘对照.html">转盘对照 ↗</a><a href="#sfOutcomes">停留对照</a><a href="#sfField">现场复核</a>'}</nav></div></header>
+ <main>${read(turn?'turn.html':'lab.html')}</main><script type="module">${await bundle(turn?'RD/turn.mjs':'RD/exhibition.mjs')}</script></html>`
+ writeFileSync(turn?'dist/易场-RD转盘对照.html':'dist/易场-RD多面展位仿真.html',page)
+ }
 }
 if(process.argv[2]==='scene'){
  const dest='dist/04-访客场景'

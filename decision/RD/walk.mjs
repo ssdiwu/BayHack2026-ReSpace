@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {slots,point,products,fixtures,service,scenarioKey,sides,poseAt} from './engine.mjs'
+import {stationAt,point,products,fixtures,service,scenarioKey,sides,poseAt} from './engine.mjs'
 import {overlay} from './floor.mjs'
 import {makeVisitors,visibleGuests} from './visitors.mjs'
 import {buildStation,material,box,group,part} from './displays.mjs'
@@ -118,7 +118,7 @@ export function createStage(canvas,width=1440,height=960){
   const trip=data.trips[index],pose=poseAt(trip,seconds)
   const entries=visibleGuests(data,index,seconds,side)
   const eye=which==='eye'&&!!pose
-  const count=visitors(entries,trip?.id,eye,solo)
+  const count=visitors(which==='product'?[]:entries,trip?.id,eye,solo)
   const layerKey=[heat,cones,side].join()
   if(previous!==data||lastOverlay!==layerKey){
    overlay(layer.getContext('2d'),data,heat,side,cones)
@@ -127,7 +127,7 @@ export function createStage(canvas,width=1440,height=960){
   }
   if(old!==trip||data!==previous){
    stations.forEach((station,product)=>{
-    const [x,z]=slots[data.layout[product]]
+    const [x,z]=stationAt(data.env,data.layout[product])
     station.root.position.set(x/4-6,0,z/4-4)
     station.swivel(data.env.angles[product])
    })
@@ -144,13 +144,27 @@ export function createStage(canvas,width=1440,height=960){
    previous=data
   }
   if(route)route.visible=lines&&!eye
+  if(options.arrange)options.arrange(stations)
   if(eye){
    const x=pose.at[0]/4-6,z=pose.at[1]/4-4
    cam.fov=options.inspect?34:65
    cam.position.set(x,1.55,z)
-   if(options.inspect)cam.lookAt(stations[0].root.position.x,panelCenter(0),stations[0].root.position.z)
+   if(options.partner){
+    const targets=[0,options.partner].map(item=>{
+     const center=stations[item].root.position
+     return new THREE.Vector3(center.x,panelCenter(item),center.z).sub(cam.position).normalize()
+    })
+    const angle=targets[0].angleTo(targets[1])
+    cam.fov=Math.min(115,2*Math.atan(Math.tan(Math.min(1.42,angle/2+.32))/cam.aspect)*180/Math.PI+8)
+    cam.lookAt(targets[0].add(targets[1]).add(cam.position))
+   }else if(options.inspect)cam.lookAt(stations[0].root.position.x,panelCenter(0),stations[0].root.position.z)
    else if(pose.stop)cam.lookAt(stations[pose.stop.index].root.position.x,panelCenter(pose.stop.index),stations[pose.stop.index].root.position.z)
    else cam.lookAt(x+pose.dx/4,1.55-Math.hypot(pose.dx,pose.dy)*.064,z+pose.dy/4)
+  }else if(which==='product'){
+   const center=stations[0].root.position
+   cam.fov=38
+   cam.position.set(center.x+.44,1.53,center.z+1.42)
+   cam.lookAt(center.x,1.18,center.z)
   }else if(which==='close'){
    const center=stations[0].root.position
    cam.fov=39

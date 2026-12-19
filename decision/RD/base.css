@@ -21,4 +21,14 @@ summary{padding:14px 0;font-weight:600}
 .sfweights label{white-space:nowrap}
 .toolfoot{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .sim .sfpanel{overflow:auto}
+#drives{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end}
+#drives label{display:grid;font-size:14px;gap:4px}
+#drives :is(select,input){width:100%;min-width:0;min-height:44px}
+#driveStatus,#stamp,#visitorInfo{font-size:14px;margin:10px 0;color:var(--muted)}
+#seek{flex:1;min-width:60px}
+#headline{font-size:19px;font-weight:650;color:var(--sea);margin:12px 0}
+#details p,#budget{margin:14px 0}
+#details{padding-bottom:30px}
+@media(max-width:1100px){#drives{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){#drives{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){nav{gap:8px}nav a{font-size:12px}header .wrap{gap:4px}.wrap{width:94%}.simheading h2{line-height:1.25}}
