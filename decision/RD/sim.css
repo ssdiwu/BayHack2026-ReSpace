@@ -1,0 +1,122 @@
+.sim{padding-block:24px 46px;--soft:oklch(95.5% .014 157);--tile:oklch(99% .007 98);--slate:oklch(28% .038 170);font-size:16px;line-height:1.6}
+#sfSettings{margin:0}
+#sfSettings summary{padding-block:10px;font-size:16px}
+#sfMainDwell{font-size:14px;background:var(--soft);padding:9px 13px;margin:10px 0;border-radius:6px;font-variant-numeric:tabular-nums}
+#sfClock{font-size:13px;font-variant-numeric:tabular-nums}
+#sfMatch{background:#135c50;color:#fff;padding:10px 15px}
+#sfTime{width:90px}
+#sfSpeed,#sfHeat{width:auto;margin:0;min-height:34px;font-size:13px}
+#sfOutcomes{margin:10px 0}
+#sfRules{margin-bottom:28px}
+.sim [hidden]{display:none!important}
+.sim .simstage,.sim .sfpanel{align-self:start}
+.sim .labmain{align-items:stretch}
+.sim .simstage{justify-content:start;align-self:stretch}
+.sim #sfForm{grid-template-columns:60px repeat(14,minmax(116px,1fr));min-width:1840px}
+.sim #sfForm.directional{grid-template-columns:60px repeat(18,minmax(116px,1fr));min-width:2330px}
+.sim #sfForm>b{position:sticky;left:0;background:var(--tile)}
+.sim button:focus-visible,.sim select:focus-visible,.sim input:focus-visible{outline:3px solid #c04d32;outline-offset:2px}
+.simheading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:23px}
+.simheading h2{font-size:2.1rem;margin:12px 0 8px}
+.simheading p{color:var(--muted)}
+.simheading b{font-weight:550}
+.sim .plain,.sim .launch{font-size:15px;padding:10px 15px;min-height:44px}
+.sim button{white-space:nowrap}
+.projectbar{padding:17px 0;display:grid;grid-template-columns:1.22fr 1.15fr .56fr .86fr auto;align-items:end;gap:14px;border-top:1px solid var(--line)}
+.projectbar label{font-size:14px}
+.sim select{padding:7px 8px;font-size:15px;min-height:44px}
+.sim button:disabled{cursor:default;opacity:.62}
+#sfCustom{border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0 19px}
+#sfCustom input{width:82px;display:inline-block;margin:0 0 0 8px}
+.labmain{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(370px,1fr);margin-bottom:25px;background:var(--tile);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.simstage{min-width:0;background:var(--soft);padding:15px 18px 13px;display:flex;flex-direction:column;justify-content:center}
+.labbar,.labbar>div,.sffollow,#sfTools,#sfSlots{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.labbar{flex-wrap:wrap;gap:8px}
+.labbar button,#sfTools button{font-size:14px;padding:7px 12px;min-height:37px}
+#sfFrame{position:relative;display:grid;place-items:center;background:var(--soft);margin:10px 0;min-width:0}
+#sfFrame canvas{display:block;width:100%;max-height:54vh;aspect-ratio:1.5;object-fit:contain;border-radius:5px}
+#sfMap{cursor:grab;touch-action:none}
+#sfMap:active{cursor:grabbing}
+#sfLens{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:5px 9px;color:var(--tile);background:var(--slate);font-size:13px;white-space:nowrap;border-radius:4px}
+#sfTime{flex:1;min-width:50px;max-width:100%;cursor:pointer}
+.check{display:flex;align-items:center;font-size:14px;gap:2px}
+.check input{width:17px;height:17px}
+#sfTools{border-top:1px solid var(--line);padding-top:12px;justify-content:start;gap:10px}
+#sfTools select{max-width:145px;margin:0;min-height:38px}
+#sfTools button{font-family:system-ui;font-size:15px;padding:6px 9px;min-width:36px}
+#sfTools span{font-size:14px}
+#sfSlots{flex:1;max-width:320px}
+#sfSlots button{flex:1}
+.sim .sfsmall{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+#sfTrace{margin-bottom:10px;min-height:22px}
+.sfpanel{align-self:center;padding:23px 26px;min-width:0}
+.sflabel{color:var(--sea);font-weight:650;font-size:14px}
+.sfmetric{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:8px 0 10px}
+#sfBig{font:600 2.6rem/1.16 var(--mono);letter-spacing:-.055em}
+#sfWhat{font-size:15px}
+.sfup{color:var(--sea)}
+.sfdown{color:var(--accent)}
+.sftable{font-size:15px;width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+.sftable th,.sftable td{padding:9px 0 9px 5px;border-bottom:1px solid var(--line)}
+.sftable :is(th,td):first-child{text-align:left;font-weight:550;padding-left:0}
+.sftable tr td:last-child{font-weight:650}
+.sfdecision{font-size:15px;line-height:1.65;margin:14px 0}
+.sfdecision p{margin-top:7px}
+.sfdecision h3{font-size:1.19rem;line-height:1.36;margin:16px 0 6px}
+.sfdecision .caution{padding:8px 12px;background:oklch(95.3% .025 68);color:oklch(39% .068 49);border-left:3px solid var(--orange);font-size:14px}
+.sffollow{justify-content:start;flex-wrap:wrap}
+.sffollow .launch{flex:1}
+.sfmore{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.sfmore h4{margin-bottom:8px}
+.sfmore .sftable{margin-bottom:10px}
+#sfForm{display:grid;grid-template-columns:54px repeat(8,minmax(92px,1fr));gap:8px;align-items:center;font-size:14px;min-width:860px;margin:20px 0}
+#sfFieldState{font-size:15px;max-width:790px}
+#sfForm input{min-height:40px;padding:6px}
+#sfSaved{flex-basis:100%}
+@media(max-width:1060px){.projectbar{grid-template-columns:1fr 1fr 1fr}.projectbar label:nth-child(4){grid-column:1/3}.sfpanel{padding:18px}.labmain{grid-template-columns:minmax(0,1.32fr) minmax(330px,1fr)}#sfTools{flex-wrap:wrap}#sfSlots{flex-basis:100%}.simstage{padding:13px}.labbar button{padding:7px 9px}}
+@media(max-width:860px){.labmain{grid-template-columns:minmax(0,1fr)}.sfmore{grid-template-columns:minmax(0,1fr)}.simheading h2{font-size:1.75rem}.projectbar{grid-template-columns:1fr 1fr;gap:12px}.projectbar label:nth-child(4){grid-column:auto}.projectbar button{grid-column:1/-1}.simheading{align-items:start;flex-wrap:wrap}.simheading .plain{min-height:37px;padding:6px 10px}.sim select{font-size:14px}.projectbar label{min-width:0}.sftable{font-size:14px}.simstage{padding:12px}.sim{padding-block:32px}.sfpanel{padding:18px}#sfFrame canvas{max-height:none}.sfmore .sftable{font-size:13px}}
+@media(max-width:495px){.labbar{gap:5px}.labbar button,#sfTools button{font-size:13px;padding:6px 8px}.labbar>div{gap:3px}.sim select{max-width:100%}.simheading{gap:9px}.simheading h2{font-size:1.6rem}.projectbar{gap:10px 7px}.projectbar select{padding-inline:4px;font-size:13px}.sim #sfTools{gap:7px}.simstage{padding:10px}.sfpanel{padding:14px}#sfTools button{min-width:30px}.sftable td{padding:9px 0}.sftable th{font-size:13px}.sffollow .plain,.sffollow .launch{padding:8px}.sfmetric{gap:4px 9px}#sfForm{gap:4px;font-size:13px}.sfmetric b{font-size:2.2rem}#sfFrame{margin:9px -6px}.sim #sfTime{flex:1}.runbar .check{font-size:13px}#sfTrace{font-size:12px}.simheading p{font-size:15px}}
+@media print{.simstage{padding:0}.labbar,.sffollow,#sfTools,#sfCustom,.simheading button,.projectbar button{display:none}.sim{padding:0}.labmain{display:block;break-inside:avoid}.sim #sfFrame canvas{max-height:9cm}.simheading h2{font-size:18pt}.sfpanel{padding:8px 10px}}
+a.simGo{min-height:50px;display:inline-flex;align-items:center;padding:10px 19px;border-radius:6px;font-size:16px;color:var(--tile,#faf9f5);background:var(--sea);text-decoration:none;font-weight:600}a.simGo:hover{background:#064b42}.copy .plain svg{width:14px;height:14px}.sim .sftable td{white-space:nowrap}.sim .sftable{table-layout:auto}
+@media(max-width:570px){a.simGo{font-size:14px;padding:8px 11px;min-height:44px}.copy .actions .plain{padding:8px 10px;gap:5px}}
+.sfsite,.sfboundary,.sfweights,.sflocks,.sfvisit,#sfRecords{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sfsite,.sfweights,.sflocks{font-size:14px}
+.sfsite{justify-content:space-between;align-items:end}
+.sfsite>label{flex:1;min-width:135px}
+.sfboundary button{padding:8px 13px}
+.sfboundary label,.sfweights label,.sfvisit label{display:flex;align-items:center;gap:6px}
+.sfboundary label select,.sfweights label input,.sfvisit label input{margin:0}
+.sfweights{padding-block:14px}
+.sfweights input[type=number],.sfvisit input[type=number]{width:79px;min-height:38px;padding:5px 7px;font-size:15px}
+.sfweights small,#sfStatus{font-size:13px;color:var(--muted);margin-left:auto}
+.sim .projectbar{padding:12px 0;grid-template-columns:1.15fr 1.3fr .7fr 1fr auto}
+.projectbar input[type=number]{min-height:44px;padding:6px 10px}
+.sflocks{margin-bottom:14px;gap:16px}
+.sfvisit{font-size:14px;gap:6px;padding:0 0 12px}
+.sfvisit button,#sfScope button{padding:6px 10px;font-size:14px;min-height:36px}
+#sfScope{justify-content:start;margin-top:10px}
+#sfScope button{font-variant-numeric:tabular-nums}
+#sfFrame{margin:8px 0}
+.sfpanel h3{font-size:1.3rem;line-height:1.42;margin:6px 0}
+.sfpanel .sftable small{display:block;font-size:12px;color:var(--muted)}
+.sfpanel .sftable td{padding:5px 0 5px 4px}
+.sfpanel .sfloss{border:0;background:#f8e5d7;color:var(--accent);padding:5px 7px;min-height:34px}
+.sfpanel .sfdown{color:var(--accent)}
+.sfscroll{overflow:auto;max-width:100%;min-width:0}
+.sfmore{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sfmore>div{min-width:0}
+.sfcontribution{margin-bottom:24px}
+.sfcontribution h3{font-size:19px;margin:4px 0 9px}
+.sfcontribution p,#sfExplain p,#sfFieldState p{font-size:14px;color:var(--muted)}
+#sfMap.readonly{cursor:default}
+#sfFrame canvas{min-width:0}
+.sim #sfRecords button{font-size:14px;white-space:normal;text-align:left}
+#sfForm input{width:100%}
+#sfForm.directional{grid-template-columns:60px repeat(12,minmax(85px,1fr));min-width:1190px}
+#sfForm input:disabled{background:#d8ded9;cursor:default}
+#sfForm>b{white-space:nowrap}
+.sim :is(button,select,input){scroll-margin-block:100px}
+.sim .sfscroll th,.sim .sfscroll td{padding-right:7px}
+@media(max-width:1080px){.sim .projectbar{grid-template-columns:repeat(2,minmax(0,1fr)) auto}.sim .projectbar label:nth-child(4){grid-column:auto}.sfweights small{margin:0}.sfboundary{flex-basis:100%}.sfsite>label{min-width:124px}}
+@media(max-width:860px){.sfmore{grid-template-columns:minmax(0,1fr)}.sim .projectbar{grid-template-columns:repeat(2,minmax(0,1fr))}.sfweights small,#sfStatus{margin:0}.sflocks{gap:8px}.sim .sfsite{gap:6px}.sfsite>label{min-width:110px}.sfweights{gap:8px}.sfweights b{flex-basis:100%}#sfLens{white-space:normal;width:max-content;max-width:95%}.sfboundary button{font-size:14px;padding:7px 10px}}
+@media(max-width:520px){.sfsite>label{min-width:90px}.sfsite select{padding:4px;font-size:13px}.sfweights input[type=number]{width:55px;font-size:14px}.sfweights label{gap:3px}#sfScope{gap:3px}#sfScope button{font-size:12px;padding:6px}.sfpanel .sftable{font-size:14px}.sim .sfscroll th,.sim .sfscroll td{font-size:13px}.sfvisit button{padding:5px;font-size:13px}.simstage{padding:10px}.sfpanel h3{font-size:18px}}

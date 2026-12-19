@@ -1,0 +1,94 @@
+<section id="flow" class="wrap sim">
+<div class="simheading"><div><div class="overline"><i></i> 客户提案　/　动线仿真</div>
+<h2>展桌不动，转屏能让谁看到 RD280U？</h2>
+<p>同一批 1,000 次模拟来访。对照近桌经过、正面可视和规则停留。RD270Q 与 RD320U 为对照款。</p></div>
+<button class="plain" id="sfReset">重置本轮</button></div>
+<details id="sfSettings"><summary>调整来向、动线和试排限制</summary>
+<div class="sfsite">
+ <div class="sfboundary" role="group" aria-label="展位开放方式">
+  <button id="sfIsland" aria-pressed="true">四面开放 · 岛型</button><button id="sfBack" aria-pressed="false">三面开放 · 背墙</button>
+  <label id="sfWallLabel" hidden>背墙<select id="sfWall"><option>北</option><option>东</option><option>南</option><option>西</option></select></label>
+ </div>
+ <label>来向情景<select id="sfPreset"><option>北侧主通道</option><option>南侧散场</option><option>各面均分</option><option disabled>自定权重</option></select></label>
+ <label>从哪边离开<select id="sfPattern"><option>混合去向</option><option>同侧折返</option><option>相邻侧离开</option><option>对侧穿行</option></select></label>
+ <label>同长路线<select id="sfPreference"><option>优先直走</option><option>优先斜走</option></select></label>
+</div>
+<div class="sfweights" id="sfWeights">
+ <b>入场权重</b>
+ <label>北<input type="number" min="0" max="10000" value="40" required aria-label="北侧入场权重"></label>
+ <label>东<input type="number" min="0" max="10000" value="20" required aria-label="东侧入场权重"></label>
+ <label>南<input type="number" min="0" max="10000" value="15" required aria-label="南侧入场权重"></label>
+ <label>西<input type="number" min="0" max="10000" value="25" required aria-label="西侧入场权重"></label>
+ <button id="sfApply" class="plain">应用权重</button>
+ <label class="check"><input type="checkbox" id="sfPartition"> 加临时隔断</label>
+ <small id="sfWeightState" role="status"></small>
+</div>
+<div class="projectbar">
+<label>本轮仿真目标<select id="sfGoal"></select></label>
+<label>客群假设<select id="sfMix"><option>直达为主 · 50 / 25 / 25</option><option>逛展为主 · 20 / 55 / 25</option><option>找款为主 · 20 / 20 / 60</option><option>自填客群比例</option></select></label>
+<label>最多移动<select id="sfLimit"><option value="1">1 件</option><option value="2">2 件</option><option value="3">3 件</option><option value="0">不允许搬动</option></select></label>
+<label><span id="sfCapTitle">其他每款最多损失</span><input id="sfCap" type="number" required min="0" max="1000" value="50" aria-label="损失上限，次每千访"></label>
+<button class="launch" id="sfFind">按目标试排　→</button>
+</div>
+<div id="sfCustom" hidden><b>客群构成</b><label>直达 %<input id="sfFast" value="50" required min="0" max="100" type="number"></label><label>逛展 %<input id="sfVisit" value="25" required min="0" max="100" type="number"></label><span id="sfRemaining" role="status"></span><label class="check"><input id="sfHistory" type="checkbox"> 根据验证期之前的独立汇总</label><button id="sfUse">应用比例</button><small>手填配比仅设定假设，不写入本轮现场记录。</small></div>
+<div class="sflocks"><b>锁桌</b><label class="check"><input type="checkbox"> RD280U</label><label class="check"><input type="checkbox"> RD270Q</label><label class="check"><input type="checkbox"> RD320U</label></div>
+</details>
+<div class="sfweights">
+<label>试排范围<select id="sfRange"><option>只转主屏</option><option>按当前角度搬桌</option></select></label>
+<label>B 屏幕朝向<select id="sfYaw"></select></label>
+<label>停留至少<select id="sfThreshold"></select></label>
+<button id="sfMatch">同位置看转屏</button><span id="sfStatus" role="status"></span></div>
+<div class="labmain">
+<div class="simstage">
+<div class="labbar"><div role="group" aria-label="查看布局"><button data-layout="A">原案 A</button><button data-layout="B" aria-pressed="true">试排 B</button></div><div role="group" aria-label="观察方式"><button data-view="3d">三维</button><button data-view="close">近看</button><button data-view="eye">跟着走</button><button data-view="map">平面</button></div></div>
+<div id="sfScope" class="labbar" role="group" aria-label="按入场方向筛选"></div>
+<div id="sfFrame">
+<canvas tabindex="0" id="sfMap" width="1440" height="960" aria-label="动线平面。可拖动展品或在下方选择展品和位置。"></canvas>
+<canvas id="sfThree" width="1248" height="832" hidden aria-label="按同一布局计算的三维展厅"></canvas>
+<span id="sfLens" hidden></span>
+</div>
+<div class="labbar runbar"><button id="sfPlay">播放动线</button><input id="sfTime" aria-label="访客路线进度" type="range" min="0" max="1000" value="385"><select id="sfSpeed" aria-label="回放倍速"><option value="1">1×</option><option value=".5">0.5×</option><option value="2">2×</option></select><button id="sfNext">下一位访客</button></div>
+<div class="labbar"><select id="sfHeat" aria-label="地面图层"><option value="traffic">橙色 · 经过访次</option><option value="dwell">紫色 · 停留秒数</option><option value="none">关闭热力</option></select><label class="check"><input type="checkbox" id="sfCones" checked>近桌圈和可视扇区</label><span id="sfClock"></span></div>
+<p class="sfsmall" id="sfTrace"></p>
+<div class="sfvisit"><label>访次编号<input type="number" min="1" max="1000" id="sfVisitor" value="1" required></label><button id="sfGo">跟随</button><button id="sfLost">看一次损失</button><button id="sfFail">查看未通行</button></div>
+<div id="sfTools"><select id="sfPick" aria-label="移动哪件展品"><option>RD280U</option><option>RD270Q</option><option>RD320U</option></select><span>移到</span><div id="sfSlots"></div></div>
+<p id="sfNotice" role="status" class="sfsmall">拖到编号位，或点上方编号。目标位已有展品时，两件互换。</p>
+</div>
+<div class="sfpanel">
+<div class="sflabel" id="sfPopulation"></div>
+<h3 id="sfVerdict" aria-live="polite"></h3>
+<div class="sfmetric" aria-live="polite"><b id="sfBig"></b><span id="sfWhat"></span></div>
+<table class="sftable"><thead><tr><th scope="col" id="sfMetric"></th><th scope="col">原案 A</th><th scope="col">试排 B</th><th scope="col">变化</th></tr></thead><tbody id="sfStats"></tbody></table>
+<p class="sfsmall" id="sfScopeText"></p>
+<div id="sfMainDwell"></div>
+<p id="sfFailure" class="sfsmall"></p>
+<div class="sfdecision" id="sfResult" aria-live="polite"></div>
+<div class="sffollow"><button class="plain" id="sfFieldLink">现场复核</button><button class="launch" id="sfExport">下载客户建议单 ↓</button></div>
+<p class="sfsmall">离线 HTML，含两张位置图、条件、得失和撤回标准。</p>
+</div></div>
+<h3>同一批访客，在每款屏幕前停了多久？</h3>
+<div id="sfOutcomes"></div><p class="sfsmall" id="sfRules"></p>
+<div class="sfmore sfcontribution"><div><h3>每个方向贡献了多少？</h3><div id="sfDirections"></div></div>
+<div><h3>进来以后，往哪边走？</h3><div id="sfExits"></div></div></div>
+<details id="sfExplain"><summary>为什么会变？按访客目的拆开，换一组假设再算</summary>
+<div class="inside sfmore"><div id="sfBreak"></div><div id="sfSensitivity"></div></div></details>
+<details id="sfField"><summary>录入现场抽样，对比哪一项和仿真不同</summary>
+<div class="inside">
+<p>先下载建议单保留原预测。在可比时段按 A、B、B、A 轮换，每轮连续跟记一批入场访次。标出三个近桌圈及可视区，每访次每款最多记一次。记录<strong>所有近桌经过</strong>，包括专程找这款的人。不采集身份。</p>
+<p class="sfsmall">表格按两版分别合并人数再算每千入场经过量，比较方向和差距。每轮十人只能排查明显偏差。各轮入口条件、活动、拥堵和销售引导另记。无法轮换时只核实已执行的一版，不推断另一版在现场的表现。</p>
+<p>入场后前三列填近桌总经过。顺路需要找款意图，联合可视需要同访次记录。可视按相同扇区，停留按本轮秒数门槛填访次。每访次最多一个专程目标。空白表示未验证，零表示确实没有。</p>
+<label class="check"><input type="checkbox" id="sfDirectional"> 分入场面记录，按本轮来向权重校正</label>
+<p class="sfsmall">分面时可在每行最后填四个去向的访次，合计须等于该行入场。无记录请留空。背墙不可进出，关键来向缺样时不推定改善。</p>
+<div class="sfscroll"><div class="samplegrid" id="sfForm"></div></div>
+<label class="check"><input type="checkbox" id="sfBlocked"> 实际试摆出现堵口</label>
+<div class="toolfoot"><button id="sfRecord">应用现场记录并保存到本机</button><button id="sfClear">清空本组录入</button><span id="sfSaved" role="status" class="fine"></span></div>
+<div id="sfFieldState" aria-live="polite"></div>
+</div></details>
+<details id="sfVersions"><summary>本页试排记录 · 恢复条件与摆位</summary><div class="inside" id="sfRecords"></div></details>
+<details><summary>方法与限制 · 1,000 个访次怎样走出来？</summary><div class="inside" id="sfMethod">
+<p>12 × 8 米展厅有 6 个桌位，平面上北下南，0° 朝南，正角偏东。每人在每款处最多记一次。每个 0.25 米格按经过访次或达标停留秒数叠加。回放只显示此时在场的模拟访客，速度不影响指标。</p>
+<p>来向按开放面权重分配，沿可通行边分散出入。示例混合去向按同侧、顺时针邻侧、对侧、逆时针邻侧 2 / 2 / 4 / 2 分配，封闭方向去掉后按余下权重分配。强制穿行遇对侧封墙时保留失败，不另抽访客。入口和出口点取边内第一排网格。深灰色为固定障碍。临时隔断用于检验断路。</p>
+<p>直达者前往出口，逛展者经服务点，找款者先到指定商品前。固定种子 507，两案配对来向、起点、去向、终点、意图与兴趣抽样。八方向网格最短路，外扩 0.30 米，斜向不切角。遇到同长路线时按偏好选路。失败留在入场分母，不计入经过和平均米数。模拟人物可重叠，未预测排队、吞吐或留资。</p>
+<p>顺路量扣掉专程找该款者。损失按同一目标口径保护其他单品，联合目标保护全部款的可视机会。锁桌时枚举主屏 −15° 到 +15° 共七个角度。搬桌时固定 B 角度枚举六个位置，先查锁、件数、损失上限和不可达。无改善保留 A。明基 RD 系列按公开规格及图片自建，非实机扫描，尺寸与通道需现场复核。</p>
+</div></details>
+</section>

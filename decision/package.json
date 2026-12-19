@@ -1,0 +1,11 @@
+{
+  "name": "respace-decision",
+  "private": true,
+  "scripts": {
+    "build": "node RD/pack.mjs models && node RD/pack.mjs scene && node RD/pack.mjs app",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.12"
+  }
+}
