@@ -9,12 +9,47 @@ import {lounge,sofa,texture,walnut,contact} from './atelier.js'
 const canvas=document.querySelector('canvas')
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
 renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+renderer.outputColorSpace=THREE.SRGBColorSpace
+renderer.toneMapping=THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure=1.08
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=THREE.PCFSoftShadowMap
 let pair=null
 const portrait=()=>canvas.clientWidth<canvas.clientHeight*.96
 export const aspect=()=>canvas.clientWidth/Math.max(canvas.clientHeight,1)*(pair?(portrait()?2:.5):1)
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(lens.fov,aspect(),lens.near,lens.far)
+scene.background=new THREE.Color('#dce5e1')
+scene.fog=new THREE.FogExp2('#dce5e1',.014)
+function environment() {
+  const art=document.createElement('canvas')
+  art.width=1024
+  art.height=512
+  const ctx=art.getContext('2d')
+  const sky=ctx.createLinearGradient(0,0,0,art.height)
+  sky.addColorStop(0,'#9fb9c1')
+  sky.addColorStop(.38,'#d7ded9')
+  sky.addColorStop(.72,'#eee8da')
+  sky.addColorStop(1,'#7d8b82')
+  ctx.fillStyle=sky
+  ctx.fillRect(0,0,art.width,art.height)
+  for(const [x,y,r,color] of [[180,120,170,'rgba(255,244,218,.9)'],[820,156,140,'rgba(255,212,160,.58)'],[518,390,220,'rgba(255,255,255,.3)']]) {
+    const glow=ctx.createRadialGradient(x,y,0,x,y,r)
+    glow.addColorStop(0,color)
+    glow.addColorStop(1,'rgba(255,255,255,0)')
+    ctx.fillStyle=glow
+    ctx.fillRect(x-r,y-r,r*2,r*2)
+  }
+  const source=new THREE.CanvasTexture(art)
+  source.mapping=THREE.EquirectangularReflectionMapping
+  source.colorSpace=THREE.SRGBColorSpace
+  const pmrem=new THREE.PMREMGenerator(renderer)
+  pmrem.compileEquirectangularShader()
+  const result=pmrem.fromEquirectangular(source).texture
+  source.dispose()
+  pmrem.dispose()
+  return result
+}
+scene.environment=environment()
 const controls=new OrbitControls(camera,canvas)
 controls.maxPolarAngle=1.51
 controls.maxDistance=32
@@ -96,8 +131,22 @@ spotlight.shadow.mapSize.set(1536,1536)
 spotlight.shadow.normalBias=.002
 spotlight.shadow.bias=-.00005
 spotlight.shadow.camera.near=.18
-scene.add(sun,ambient,edge,spotlight,spotlight.target,floor,cable,ghosts)
-scene.background=new THREE.Color('#e5e9e4')
+const fill=new THREE.DirectionalLight(0xcfe8ff,.62)
+fill.position.set(4,5,-7)
+const practical=new THREE.PointLight(0xffb76d,8,7,2)
+practical.position.set(-1.7,2.5,-1.8)
+let cinematic=true
+scene.add(sun,ambient,edge,spotlight,spotlight.target,fill,practical,floor,cable,ghosts)
+function animateAtmosphere(time) {
+  if(cinematic) {
+    const pulse=Math.sin(time*.00115)*.16
+    practical.intensity=8+pulse
+    edge.intensity=2.1+pulse*.18
+    render()
+  }
+  requestAnimationFrame(animateAtmosphere)
+}
+requestAnimationFrame(animateAtmosphere)
 function box(parent,x,y,z,width,height,depth,color,radius=0) {
   const key=radius?[width,height,depth,radius].join():'unit-box'
   if (!cache.has(key)) cache.set(key,radius?new RoundedBoxGeometry(width,height,depth,3,radius):new THREE.BoxGeometry())
@@ -169,6 +218,9 @@ const stoneMap=texture(1024,512,(ctx,width,height)=>{
   }
 })
 const limestone=new THREE.MeshStandardMaterial({map:stoneMap,bumpMap:stoneMap,bumpScale:.0015,roughness:.63})
+const wallMaterial=new THREE.MeshPhysicalMaterial({color:0xe6e3db,roughness:.78,clearcoat:.08,clearcoatRoughness:.65})
+const ceilingMaterial=new THREE.MeshPhysicalMaterial({color:0x202b2a,roughness:.58,metalness:.12})
+const ledMaterial=new THREE.MeshStandardMaterial({color:0xffd6ad,emissive:0xff9a5b,emissiveIntensity:2.4,roughness:.24})
 function drum(parent,radius,height,level,material) {
   const key=`drum${radius},${height}`
   if(!cache.has(key))cache.set(key,new THREE.CylinderGeometry(radius,radius,height,128))
@@ -234,8 +286,11 @@ export function build(venue) {
   edge.intensity=aisle?2.1:.6
   spotlight.visible=!!aisle
   box(floor,0,-.105,0,width,.21,depth,aisle?'#615c55':'#dcb589',.05)
-  box(floor,0,height/2,-depth/2-.08,width,height,.16,'#e9e5da')
-  box(floor,-width/2-.08,height/2,0,.16,height,depth,'#e4e2d8')
+  box(floor,0,height/2,-depth/2-.08,width,height,.16,wallMaterial)
+  box(floor,-width/2-.08,height/2,0,.16,height,depth,wallMaterial)
+  box(floor,0,height+.04,0,width,.08,depth,ceilingMaterial)
+  box(floor,0,height-.12,-depth/2+.12,width-.42,.035,.08,ledMaterial,.018)
+  box(floor,-width/2+.12,height-.12,0,.08,.035,depth-.42,ledMaterial,.018)
   if(aisle) {
     for(let index=-width/2+1;index<width/2;index++) box(floor,index,.001,0,.008,.002,depth,'#bcbcb1')
     for(let index=-depth/2+1;index<depth/2;index++) box(floor,0,.001,index,width,.002,.008,'#bcbcb1')
@@ -243,8 +298,8 @@ export function build(venue) {
     for(const side of [-1,1]) for(let index=0;index<7;index++) box(floor,side*(3.35+.14*index),height/2,-depth/2+.06,.07,height,.12,'#b38460')
   } else {
     box(floor,0,.008,0,3.8,.015,2.9,'#e8d8b8',.01)
-    box(floor,1.95,1.8,-depth/2+.03,2,1.8,.045,'#a0c5c1')
-    for(const pos of [.95,1.95,2.95]) box(floor,pos,1.8,-depth/2+.07,.06,1.9,.08,'#fff1de')
+    box(floor,1.95,1.8,-depth/2+.03,2,1.8,.045,new THREE.MeshPhysicalMaterial({color:0x9ebfba,roughness:.55,clearcoat:.2}))
+    for(const pos of [.95,1.95,2.95]) box(floor,pos,1.8,-depth/2+.07,.06,1.9,.08,walnut)
   }
 }
 const marker=new THREE.Box3Helper(new THREE.Box3(),0x00886c)
@@ -371,5 +426,13 @@ export function walk(forward,side,venue) {
 }
 export function setEyeHeight(height) {
   camera.position.y=eye(height,false)
+  render()
+}
+export function setCinematic(enabled) {
+  cinematic=enabled
+  renderer.toneMappingExposure=enabled?1.08:.96
+  scene.fog.density=enabled?.014:0
+  practical.intensity=enabled?8:3.5
+  fill.intensity=enabled?.62:.35
   render()
 }

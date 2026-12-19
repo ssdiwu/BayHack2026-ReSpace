@@ -1,6 +1,6 @@
 import {room,initial,homeInitial,cloneLayout} from './data.js'
 import {sight,seats,solve,conflicts,routeCable,distance} from './geometry.js'
-import {build,draw,view,bind,walk,aspect,setEyeHeight} from './scene.js'
+import {build,draw,view,bind,walk,aspect,setEyeHeight,setCinematic} from './scene.js'
 
 const byId=id=>document.getElementById(id)
 const text=(id,value)=>{byId(id).textContent=value}
@@ -232,6 +232,15 @@ function project(active) {
   text('project',active?'退出投影':'投影')
 }
 byId('project').onclick=()=>project(!document.body.classList.contains('projection'))
+let cinematic=true
+byId('quality').onclick=()=>{
+  cinematic=!cinematic
+  byId('quality').setAttribute('aria-pressed',String(cinematic))
+  byId('quality').textContent=cinematic?'电影质感':'标准视图'
+  document.body.classList.toggle('cinematic',cinematic)
+  setCinematic(cinematic)
+}
+document.body.classList.add('cinematic')
 window.addEventListener('keydown',event=>{if(event.key==='Escape')project(false)})
 byId('switch').onclick=()=>{
   const next=venue===room?venueB:room
