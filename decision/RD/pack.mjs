@@ -6,6 +6,11 @@ const license=readFileSync('../workbench/vendor/THREE-LICENSE.txt','utf8')
 mkdirSync('dist',{recursive:true})
 if(process.argv[2]==='app'){
  const read=name=>readFileSync('RD/'+name,'utf8')
+ const demo=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'">
+ <title>易场 ReSpace · 明基开发者体验展位</title><style>${read('demo.css')}</style><body>${read('demo.html')}
+ <script type="text/plain" id="solver">${await bundle('RD/solver.mjs','iife')}</script><script type="module">${await bundle('RD/demo.mjs')}</script></body></html>`
+ writeFileSync('dist/易场-完整演示.html',demo)
  for(const turn of [false,true]){
  const page=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>易场 ReSpace · RD 展位仿真</title>

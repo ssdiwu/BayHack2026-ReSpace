@@ -117,8 +117,9 @@ export function createStage(canvas,width=1440,height=960){
   build(data)
   const trip=data.trips[index],pose=poseAt(trip,seconds)
   const entries=visibleGuests(data,index,seconds,side)
+  const audience=options.filter?entries.filter(options.filter):entries
   const eye=which==='eye'&&!!pose
-  const count=visitors(which==='product'?[]:entries,trip?.id,eye,solo)
+  const count=visitors(which==='product'?[]:audience,trip?.id,eye,solo)
   const layerKey=[heat,cones,side].join()
   if(previous!==data||lastOverlay!==layerKey){
    overlay(layer.getContext('2d'),data,heat,side,cones)
@@ -177,6 +178,7 @@ export function createStage(canvas,width=1440,height=960){
    cam.position.set(Math.sin(angle)*distance,10.4,Math.cos(angle)*distance)
    cam.lookAt(0,.25,0)
   }
+  if(options.frame)options.frame(cam,stations)
   for(const plate of [...endLabels,...labels]){
    plate.visible=(!eye&&which!=='close'&&options.labels!==false)
    plate.quaternion.copy(cam.quaternion)

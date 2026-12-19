@@ -1,0 +1,51 @@
+import {decisionText,directionRows,names,objectives,rankRound} from './planner.mjs'
+import {sides} from './engine.mjs'
+import {signed} from './decision.mjs'
+
+const table=(heads,rows)=>`<div class="scroll"><table><thead><tr>${heads.map(label=>`<th>${label}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+export const choice=index=>index<0?'无可行方案':names[index]
+export function cost(round,ranking){
+ const {price}=round.config
+ if(price===null)return '转盘报价待补，未估算回报。'
+ return `本场转盘增量报价 ${price} 元。`+(ranking.best>0&&ranking.delta.net>0?
+  `按模拟净增量折算，每次约 ${(price/ranking.delta.net).toFixed(2)} 元。`:'不折算单次成本。')
+}
+export function evidence(entry){
+ const {round,ranking}=entry,{plans,config}=round,{best,metric,candidates,rival,key,delta}=ranking
+ const settings=config.wall<0?'四面开放':sides[config.wall]+'侧背墙'
+ const result=decisionText(round,ranking)
+ const rows=candidates.map(({index,value,fine,issues})=>[names[index],value,fine,issues.join('、')||(index===best?'建议':'通过')])
+ const reasons=objectives.map(({metric,key},index)=>[metric,...plans.map(plan=>plan.all[key]),choice(rankRound(round,index).best)])
+ const staticRows=round.staticPlans.map(plan=>[plan.yaw+'°',plan.all[0],plan.visible[0],plan.watch[0],plan.trial[0],plan.dwell[0],
+  plan.all[0]?(plan.dwell[0]*100/plan.all[0]).toFixed(1)+'%':'无分母',plan.dwell[0]?(plan.duration[0]/plan.dwell[0]).toFixed(1)+' 秒':'无分母'])
+ const records=directionRows(round,rival,key).map(row=>[...row.slice(0,5),signed(row[5])])
+ return `<p>${entry.id}　·　${metric}　·　${entry.confirmed?'项目经理已确认试摆':entry.withdrawn?'已撤回，不执行':'草案，待确认'}</p>
+ <h3>${result.title}</h3><p>${result.action} ${cost(round,ranking)}</p>
+ <h3>本轮搜索与限制</h3>
+ <p>${settings}，${config.parallel?'三款并排同内容':'三款错开'}。北东南西入场权重 ${config.inflow.join(' / ')}，背墙剔除后重分。主屏正面连续 ≥ ${config.front} 秒，背环 ≥ ${config.rear} 秒。每案 1,000 次模拟入场，近主桌 ${plans[0].all.nearby} 次，失败 ${round.fail} 次，仍保留在入场分母。</p>
+ <p>${config.lock?'禁止加装转盘。':'允许加装转盘。'}正面至少 ${config.minimum} 次，其他每款正面损失不超过 ${config.cap} 次。角度 ${config.initial}°，每圈 ${config.period} 秒，支架归零。仅比较三种驱动，同分优先固定，精度改变排名时保守处理。</p>
+ ${table(['候选','达标访次','加密复算','判定'],rows)}
+ <h3>如果目标改变</h3>${table(['几何可视机会',...names,'建议'],reasons)}
+ ${table(['对照款正面',...names],[['RD270Q',...plans.map(plan=>plan.all.second)],['RD320U',...plans.map(plan=>plan.all.third)]])}
+ <h3>${names[rival]} 相对 A · ${metric}</h3>
+ <p>新增 ${delta.gains.length} 次，失去 ${delta.losses.length} 次，净变化 ${signed(delta.net)} 次。${delta.gains.length?'新增示例 #'+(delta.gains[0]+1)+'。':''}${delta.losses.length?'失去示例 #'+(delta.losses[0]+1)+'。':''}</p>
+ ${table(['方向','入场','离场','A',names[rival],'净变'],records)}
+ <h3>现场试摆单</h3>
+ <p>12 × 8 米展位。以西北角为原点，向东和向南计米。${round.centers.map((position,index)=>['RD280U','RD270Q','RD320U'][index]+'（'+position.join('，')+'）').join('、')}。两款对照机为虚拟参照。主屏零度朝南，正角向东偏。</p>
+ <p>${entry.confirmed?best===0?`三张展桌保持原位，RD280U 固定在 ${config.initial}°，不加转盘。`:`桌位不动，主桌安装约 40 厘米直径、2.8 厘米高的转盘。移开键鼠。整机及底座从 ${config.initial}° 起${best===1?'顺时针':'逆时针'}旋转，${config.period} 秒一圈。`:'没有有效确认，请勿执行。'}</p>
+ <p>现场复量展品、通道、转动包络和承重。确认供电、线缆防缠绕、急停、实物亮度和代码可读性。相近时段人工轮换复看，目标反向或有碰撞、堵口风险时停止试摆，回到固定方案重新评估。执行人 __________　复核 __________</p>
+ <h3>独立参照 · 只转原装支架</h3>
+ <p>同批来源和桌位，移除转盘，恢复键鼠。按 0.25 米网格统计近桌，启用兴趣抽样、减速与规则停留。观察或体验连续至少 5 秒才计，每款每访最多一次，停留率按该款近桌访次计算。</p>
+ ${table(['支架','近桌','正面','观察','体验','停留','停留率','均时'],staticRows)}
+ <p>原装支架实验与转盘匀速实验的时钟、摆放和采样不同，不能合并计数。均无真人反馈。</p>
+ <h3>计算方法与边界</h3>
+ <p>本地规则搜索，种子 507。直达、逛展、找款占 50%、25%、25%。同一轮共用来向、起终点、意图、入场时间和匀速路线。按全场时钟旋转，距桌心 2.25 米内、偏离区域法线不超过 70°、1.55 米眼高到区域中心无固定障碍遮挡时累计。按连续区间计，每访每项去重。扫描间隔上限 0.05 秒，另以 0.025 秒复核，检测到的边界二分细化。极短进出可能漏检。双面要求两面各达阈值，先背后正另要求顺序，同点两屏要求主屏与同一对照屏同时连续达标。</p>
+ <p>几何机会不能证明注视、读懂代码、灯光照墙或成交。未建模人际遮挡与排队。模型按品牌公开图与标称尺寸自建，仅供试摆。未接摄像头、外部模型或设备。</p>`
+}
+export function documentFor(entry){
+ const title=`${entry.confirmed?'确认试摆':entry.withdrawn?'已撤回':'待确认'} · ${decisionText(entry.round,entry.ranking).title} · ${entry.id}`
+ return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>${title}</title><style>body{font:16px/1.7 system-ui;color:#173e34;max-width:920px;margin:4% auto;padding:0 4%}h1{font-size:26px}h3{margin:25px 0 6px}p{margin:8px 0}table{width:100%;text-align:right;white-space:nowrap;border-collapse:collapse}th,td{padding:7px;border-bottom:1px solid #cbd9d1}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto}@media print{table{font-size:10pt}body{font-size:11pt}h3{break-after:avoid}.scroll{overflow:visible;break-inside:avoid}}</style>
+ <body>易场 ReSpace　/　明基开发者体验展位　·　模拟建议单<h1>${title}</h1>${evidence(entry)}</body></html>`
+}

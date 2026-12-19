@@ -1,0 +1,51 @@
+<header>
+ <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#106f60" d="M1 9 16 1l15 8-15 8zm5 0 10 5 10-5-10-5z" fill-rule="evenodd"/><path fill="#133932" d="M1 12l13.5 7v12L1 24z"/><path fill="#e36b30" d="M31 12l-13.5 7v12L31 24z"/></svg>易场 <span>ReSpace</span></div>
+ <div class="project">明基 RD 系列 <span>/</span> 开发者体验展位</div>
+ <nav><button id="conditions">展位条件</button><button id="records">试排记录</button><button id="restart">重新演示</button></nav>
+</header>
+<main>
+ <section id="stage" aria-label="实时三维展位">
+  <canvas id="space" aria-label="RD 展位三维访客仿真"></canvas>
+  <div class="camera" aria-label="镜头选择">
+   <button data-view="close">展桌</button><button data-view="product">新品特写</button><button data-view="3d">全场</button><button data-view="eye">访客视点</button>
+  </div>
+  <div class="layers"><button id="zones" aria-pressed="false">可视方向</button><button id="heat" aria-pressed="false">热力</button></div>
+  <div id="legend" hidden></div>
+  <div class="caption"><div><strong id="shotTitle">RD280U</strong><span id="shotNote"></span></div>
+   <button id="hold" hidden>按住看原案</button><button id="skip" hidden>跳过回放</button>
+  </div>
+  <div class="transport"><button id="play">暂停</button><input type="range" id="time" min="0" step=".01" aria-label="全场时钟">
+   <output id="clock"></output><button id="speed">1×</button><button id="next">换一位</button>
+  </div>
+ </section>
+ <aside>
+  <div class="steps" aria-label="提案进度"><span>01 客户变更</span><span>02 试排</span><span>03 交接</span></div>
+  <div id="panel"></div>
+  <p id="status" role="status"></p>
+ </aside>
+</main>
+<dialog id="options" aria-labelledby="optionTitle">
+ <form id="settings">
+  <div class="bar"><h2 id="optionTitle">本轮展位条件</h2><button type="button" data-close>关闭</button></div>
+  <p>展厅 12 × 8 米，固定 1,000 次合成来访。开放面可双向通行。</p>
+  <div class="fields">
+   <label>展位边界<select name="wall"><option value="-1">四面开放</option><option value="0">北侧背墙</option><option value="1">东侧背墙</option><option value="2">南侧背墙</option><option value="3">西侧背墙</option></select></label>
+   <label>展桌布局<select name="parallel"><option value="0">三款错开</option><option value="1">三款并排 · 同内容</option></select></label>
+  </div>
+  <fieldset><legend>来向权重 · 开放面填 0 仍可离场</legend><div id="weights" class="fields"></div></fieldset>
+  <div class="fields">
+   <label>正面连续秒数<input name="front" type="number" step=".1" min=".1" max="10" required></label>
+   <label>背环连续秒数<input name="rear" type="number" step=".1" min=".1" max="10" required></label>
+   <label>每圈秒数<select name="period"><option>15</option><option>30</option><option>60</option><option>120</option></select></label>
+   <label>整机起始角度<input name="initial" type="number" min="0" max="359" required></label>
+   <label>正面保底访次<input name="minimum" type="number" min="0" max="1000" required></label>
+   <label>其他每款最多损失<input name="cap" type="number" min="0" max="1000" required></label>
+   <label>本场转盘增量报价 / 元<input name="price" type="number" step=".01" min="0" max="1000000" placeholder="待报价"></label>
+   <label class="check"><input name="lock" type="checkbox">锁定固定展台</label>
+  </div>
+  <p>仅固定、顺转、逆转三种候选。默认不搬桌，原装支架归零。换布局后按同批来源重算三案路线。</p>
+  <p id="formError" role="alert"></p>
+  <button class="primary" type="submit">应用条件并重新试排</button>
+ </form>
+</dialog>
+<dialog id="info" aria-labelledby="infoTitle"><div class="bar"><h2 id="infoTitle"></h2><button data-close>关闭</button></div><div id="infoContent"></div></dialog>

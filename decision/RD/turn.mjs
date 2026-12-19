@@ -1,56 +1,15 @@
-import * as THREE from 'three'
 import {createStage} from './walk.mjs'
-import {group,part,material} from './displays.mjs'
+import {installDrive} from './rig.mjs'
 import {poseAt,sides} from './engine.mjs'
-import {deskHeight,radians,reachRadius,halfAngle} from './specs.mjs'
 import {signed,table} from './decision.mjs'
-import {angleAt,compareDrives,defaultTrial,fixed,plateHeight,baseShift,keys,measures,sample,zones} from './rotation.mjs'
+import {angleAt,compareDrives,defaultTrial,fixed,keys,measures,sample} from './rotation.mjs'
 
 const get=name=>document.getElementById(name)
 const form=get('drives')
 form.elements.goal.replaceChildren(...measures.map((measure,index)=>new Option(measure,index)))
 form.elements.goal.selectedIndex=defaultTrial.goal
 const stage=createStage(get('world'),1440,960)
-const main=stage.stations[0]
-const rotor=group(main.root,0,deskHeight,0)
-const platter=part(rotor,new THREE.CylinderGeometry(.20,.204,plateHeight,96),material('#4e5755',.31,.42),0,plateHeight/2,0)
-platter.name='独立转盘'
-rotor.add(main.monitor.root)
-main.monitor.root.position.set(0,0,baseShift)
-main.monitor.setHalo(true)
-const originalArt=stage.stations.map(station=>station.monitor.head.getObjectByName('显示面').material)
-const sharedArt=[1,32/27].map(ratio=>{
- const image=document.createElement('canvas')
- image.width=1920*ratio
- image.height=1280
- const paint=image.getContext('2d')
- paint.fillStyle='#0a1016'
- paint.fillRect(0,0,image.width,image.height)
- paint.translate((image.width-1920)/2,0)
- paint.drawImage(originalArt[0].map.image,0,0,1920,1280)
- paint.fillStyle='#124d4a'
- paint.fillRect(1115,173,755,340)
- paint.fillStyle='#fff9e8'
- paint.font='bold 92px system-ui'
- paint.fillText('ReSpace',1160,351)
- paint.font='36px monospace'
- paint.fillText('LIVE PREVIEW   /   01',1160,444)
- const map=new THREE.CanvasTexture(image)
- map.colorSpace=THREE.SRGBColorSpace
- map.anisotropy=8
- return new THREE.MeshBasicMaterial({map})
-})
-for(const station of stage.stations){
- for(const mesh of station.table.children)if(mesh.position.y>=deskHeight||mesh.isInstancedMesh)mesh.visible=false
-}
-const markers=['#008568','#f5962e','#43709a','#43709a'].map(color=>{
- const sector=part(stage.scene,new THREE.CircleGeometry(reachRadius,96,radians(-halfAngle),radians(2*halfAngle)),
-  new THREE.MeshBasicMaterial({color,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide}))
- sector.castShadow=sector.receiveShadow=false
- sector.rotation.order='YXZ'
- sector.rotation.x=-Math.PI/2
- return sector
-})
+const rig=installDrive(stage)
 let comparison,stamp=0,which='second',selected=0,cam='close',playing=false,last=0,end=0,partner=0
 const reportKeys=[...keys,'second','third']
 const labels=[...measures,'RD270Q 正面','RD320U 正面']
@@ -91,19 +50,7 @@ function render(){
  const drive=plan.drive,trip=data.trips[selected]
  const time=stamp-trip.arrival,pose=poseAt(trip,time)
  const turn=angleAt(drive,stamp)
- const targets=zones(data,drive,stamp)
- const arrange=()=>{
-  main.swivel(drive.swivel)
-  rotor.rotation.y=radians(turn)
-  platter.visible=!!drive.direction
-  main.monitor.root.position.y=drive.direction?plateHeight:0
-  markers.forEach((sector,index)=>{
-   const [east,,south,horizontal,vertical]=targets[index]
-   sector.position.set(east-6,.012,south-4)
-   sector.rotation.y=Math.atan2(-vertical,horizontal)
-   sector.visible=get('showZones').checked
-  })
- }
+ const arrange=()=>rig.place(data,drive,stamp,get('showZones').checked)
  const camera=cam==='eye'&&!pose?'3d':cam
  const {count}=stage(data,selected,time,camera,{arrange,heat:'none',cones:false,lines:false,inspect:true,partner,labels:camera==='3d',solo:camera==='eye'})
  get('stamp').textContent=`${which==='first'?'A':'B'} · 全场 ${stamp.toFixed(2)} 秒　整机 ${turn.toFixed(1)}°　支架 ${drive.swivel}°　${camera==='eye'?'定点检查':camera==='product'?'整机特写':'抽样 '+count+' 人'}`
@@ -137,9 +84,7 @@ function calculate(){
  pause()
  partner=0
  try{comparison=compareDrives(config,baseline,candidate)}catch(error){get('driveStatus').textContent=error.message;return}
- stage.stations.forEach((station,index)=>{
-  station.monitor.head.getObjectByName('显示面').material=config.parallel?sharedArt[index?1:0]:originalArt[index]
- })
+ rig.content(config.parallel)
  const {data,gains,losses}=comparison
  end=Math.max(...data.trips.map(trip=>trip.arrival+trip.seconds))
  get('seek').max=end
