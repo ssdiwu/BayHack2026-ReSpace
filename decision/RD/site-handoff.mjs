@@ -13,7 +13,7 @@ const strategyNote=item=>{
  if(!p)return ''
  if(p.mode==='pingpong')return `，中心角 ${number(p.center)}°、摆幅 ${number(p.maxAngle)}°、周期 ${number(p.period)} 秒、停驻 ${number(p.pause)} 秒、连续阈值 ${number(p.threshold)} 秒`
  if(p.mode==='lift')return `，${number(p.low)}–${number(p.high)} m、上升 ${number(p.rise)} 秒、高位 ${number(p.dwell)} 秒、下降 ${number(p.fall)} 秒、低位 ${number(p.wait)} 秒、连续阈值 ${number(p.threshold)} 秒`
- if(p.mode==='light')return `，${p.stops.map(stop=>`${number(stop.angle)}°/${number(stop.seconds)} 秒`).join('、')}、光束 ${number(p.beam)}°、强度 ${number(p.intensity)}%`
+ if(p.mode==='light')return `，目标距西/北 ${number(item.targetEast)} / ${number(item.targetSouth)} m、${p.stops.map(stop=>`${number(stop.angle)}°/${number(stop.seconds)} 秒`).join('、')}、光束 ${number(p.beam)}°、强度 ${number(p.intensity)}%`
  return ''
 }
 
