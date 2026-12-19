@@ -8,6 +8,7 @@
    <button id="openBlank"><div class="blankCover">＋</div><span>00　从空白开始　/　用户自建项目</span><strong>新建空白场地　↗</strong><small>自己输入场地、物料、展示面和本轮目标</small></button>
    <button id="openRD"><img id="rdCover" alt=""><span>01　消费电子　/　开发者体验区</span><strong>明基 RD 系列　↗</strong><small>同一批访客，固定展示和转台哪种更合适？</small></button>
    <button id="openTea"><img id="teaCover" alt=""><span>02　工艺器物　/　茶器巡展</span><strong>山月集　↗</strong><small>隔屏挡住了视线。展台需要再高一点吗？</small></button>
+   <button id="openTile"><div class="tileCover"><span>96㎡</span><i></i><b>岩板展陈</b></div><span>03　佛山　/　建筑陶瓷展位</span><strong>高端岩板案例　↗</strong><small>案例结构已接入。真实模型、品牌素材和现场数据待复核。</small></button>
   </div>
   <p>选展示重点，比较摆位与可视机会，确认后交付现场试摆单。两个项目分别保留本页进度。</p>
   <p class="muted">本地规则仿真 · 仅明基选址支持可选的本机 Pi 助手 · 无真人采集</p>
@@ -29,7 +30,7 @@
  <dialog id="teaDialog" aria-labelledby="teaHeading"><div class="bar"><h2 id="teaHeading"></h2><button id="teaClose">关闭</button></div><div id="teaBody"></div></dialog>
 </div>
 <div id="blankApp" class="preparing">
- <header><button class="brand" id="blankBack">‹ 项目</button><div class="project">新建空白场地 <span>/</span> 用户自建项目</div><nav><button id="blankSave">保存原案</button><button id="blankLoad">读取原案</button><button id="blankReset">清空</button></nav></header>
+ <header><button class="brand" id="blankBack">‹ 项目</button><div class="project" id="blankProjectLabel">新建空白场地 <span>/</span> 用户自建项目</div><nav><button id="blankSave">保存原案</button><button id="blankLoad">读取原案</button><button id="blankReset">清空</button></nav></header>
  <main>
   <section id="blankStage"><canvas id="blankSpace" aria-label="自建项目三维场景"></canvas><div class="camera"><button data-blank-view="plan">全场</button><button data-blank-view="detail">主品</button></div><div class="caption"><div><strong id="blankTitle">还没有场地</strong><span id="blankNote"></span></div></div></section>
   <aside><div id="blankPanel"></div><p id="blankMessage" role="status"></p></aside>

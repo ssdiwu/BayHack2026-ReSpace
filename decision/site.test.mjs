@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint} from './RD/site.mjs'
-import {siteHandoff} from './RD/site-handoff.mjs'
+import {siteHandoff,siteHandoffHtml} from './RD/site-handoff.mjs'
+import {ceramicCase} from './RD/tile-case.mjs'
 
 function blindSite(){
  const site=blankSite()
@@ -111,4 +112,24 @@ test('承载展具移动或转向同步带动未锁定展品',()=>{
  assert.equal(rotated.items[1].turn,90)
  assert.deepEqual([rotated.items[1].east,rotated.items[1].south],[2,2])
  assert.ok(footprint(rotated,rotated.items[1]).left>=footprint(rotated,rotated.items[0]).left)
+})
+test('现场单 HTML 与当前推荐候选同步，含三维快照、俯视图和停留口径',()=>{
+ const site=blindSite(),result=studySite(site)
+ const report=siteHandoffHtml(site,result,'SITE-HTML-1','data:image/png;base64,AAAA')
+ assert.match(report,/当前推荐三维画面/)
+ assert.match(report,/data:image\/png;base64,AAAA/)
+ assert.match(report,/俯视布局、动线与经过热力/)
+ assert.match(report,/物料、尺寸、承载与四边距/)
+ assert.match(report,/停留率、停留时长、停留热力和成交未计算/)
+ assert.match(report,/SITE-HTML-1/)
+ assert.match(report,/蓝壶/)
+})
+test('佛山建筑陶瓷案例进入同一场地仿真工作流',()=>{
+ const site=ceramicCase(),result=studySite(site)
+ assert.equal(site.name,'佛山建筑陶瓷展位 / 高端岩板案例')
+ assert.equal(site.width*site.depth,96)
+ assert.equal(site.items.filter(item=>item.kind==='tile-slab').length,2)
+ assert.match(site.caseNote,/真实瓷砖模型、品牌素材和现场数据待复核/)
+ assert.ok(result.rows.length>=1)
+ assert.ok(result.rows[0].metrics.counts[site.main].total>=0)
 })

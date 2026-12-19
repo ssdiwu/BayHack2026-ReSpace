@@ -5,6 +5,11 @@ export const library=[
  ['product','自定义展品',.65,.45,.7],
  ['table','展台 / 展桌',1.5,.85,.8],
  ['barrier','隔板 / 障碍物',1.8,.15,1.65],
+ ['tile-wall','岩板展示墙',7.4,.25,2.8],
+ ['tile-island','岩板中岛展陈',2.8,1.6,.95],
+ ['selection-desk','选材台',1.6,.7,1.05],
+ ['meeting-table','洽谈桌',1.8,.9,.75],
+ ['tile-slab','岩板样板',.82,.12,1.82],
  ['monitor','RD280U',.61,.25,.59],
  ['pot','青瓷执壶',.46,.30,.42],
  ['cup','陶杯',.30,.30,.27],
@@ -13,9 +18,11 @@ export const library=[
  ['cabinet','自定义展柜',1.2,.6,1.1]
 ]
 export const strategies={fixed:'固定',turn:'比较四个朝向',level:'比较台高'}
+export const supportKinds=new Set(['table','tile-wall','tile-island','selection-desk','meeting-table'])
+export const fixtureKinds=new Set(['barrier',...supportKinds])
 export const faces=['正面','右面','背面','左面']
 export const goals=['主品可视最多','提高最弱款可视量','至少两件可视最多']
-export const isProduct=item=>!['barrier','table'].includes(item.kind)
+export const isProduct=item=>!fixtureKinds.has(item.kind)
 export const blankSite=()=>({name:'',width:10,depth:7,edges:Array.from({length:4},()=>({open:true,weight:1})),items:[],main:'',protect:'',goal:0,minimum:0,loss:0,eye:1.55,reach:3,angle:65})
 export const rounded=value=>Math.round(value*1e6)/1e6
 export const itemBy=(site,id)=>site.items.find(item=>item.id===id)
@@ -46,7 +53,7 @@ export function validateSite(site,ready=false){
   if(area.margins.some(value=>value<0))throw Error(`${item.name} 超出场地，请调整中心或尺寸。`)
   if(item.parent){
    const table=itemBy(site,item.parent)
-   if(table?.kind!=='table')throw Error('承载展台不存在。请先选择展台或落地。')
+   if(!supportKinds.has(table?.kind))throw Error('承载展台不存在。请先选择展台或落地。')
    const base=footprint(site,table)
    if(area.left<base.left||area.right>base.right||area.top<base.top||area.bottom>base.bottom)throw Error(`${item.name} 超出 ${table.name} 台面，请调整位置、尺寸或朝向。`)
   }
