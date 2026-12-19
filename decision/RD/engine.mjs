@@ -1,7 +1,8 @@
 import {catalog,tableSize,originalAngles,trialAngles,reachRadius,halfAngle,validAngle,radians,panelCenter,screenOffset} from './specs.mjs'
 export const cols=49, rows=33, total=cols*rows
 export const slots=[[10,8],[24,8],[38,8],[10,21],[24,21],[38,21]]
-export const stationAt=(env,slot)=>env.parallel?[[18,8],[24,8],[30,8]][slot]:slots[slot]
+import {dimensions,validateTables} from './placement.mjs'
+export const stationAt=(env,slot)=>env.placement?.[slot]?[env.placement[slot].east*4,env.placement[slot].south*4]:env.parallel?[[18,8],[24,8],[30,8]][slot]:slots[slot]
 export const products=catalog.map(spec=>spec.name)
 export const size=products.map(()=>tableSize)
 export const names=['①','②','③','④','⑤','⑥']
@@ -16,7 +17,7 @@ export const defaults={wall:-1,inflow:[40,20,15,25],pattern:0,preference:0,parti
  angles:originalAngles,threshold:5,goal:0,cap:0,limit:0,locks:[true,true,true],turnOnly:true}
 export const example={...defaults,angles:trialAngles}
 export const demandKey=env=>JSON.stringify([env.wall,env.inflow,env.pattern,env.mix,env.partition])
-export const scenarioKey=env=>demandKey(env)+'/'+env.preference+'/'+env.angles.join('.')+'/'+env.threshold+'/'+Number(!!env.parallel)
+export const scenarioKey=env=>demandKey(env)+'/'+env.preference+'/'+env.angles.join('.')+'/'+env.threshold+'/'+Number(!!env.parallel)+'/'+JSON.stringify(env.placement)
 export function validate(env){
  const numbers=(values,count,max)=>Array.isArray(values)&&values.length===count&&values.every(num=>Number.isInteger(num)&&num>=0&&num<=max)
  if(!env||![-1,0,1,2,3].includes(env.wall)||![0,1,2,3].includes(env.pattern)||![0,1].includes(env.preference)||typeof env.partition!=='boolean')throw Error('请检查开放面、去向或路径偏好。')
@@ -25,6 +26,7 @@ export function validate(env){
  if(!numbers(env.mix,3,100)||env.mix.reduce((sum,num)=>sum+num,0)!==100)throw Error('三类客群需为 0 至 100 的整数，合计 100%。')
  if(!Array.isArray(env.angles)||env.angles.length!==3||!env.angles.every(validAngle))throw Error('屏幕相对底座的水平角度限于 ±15°。')
  if(!Number.isInteger(env.threshold)||env.threshold<1||env.threshold>20)throw Error('观察阈值须为 1 至 20 秒整数。')
+ if(env.placement)validateTables(env.placement,fixtures(env))
 }
 export const service=env=>[[24,3],[45,15],[24,30],[3,15]][env.wall]||[31,15]
 export function fixtures(env){
@@ -42,7 +44,7 @@ const graph=Array.from({length:total},(_,i)=>{
 })
 function occupancy(env,layout=[]){
  const blocked=new Uint8Array(total)
- const boxes=fixtures(env).concat(layout.map((slot,index)=>[...stationAt(env,slot),...size[index].map(value=>value*4)]))
+ const boxes=fixtures(env).concat(layout.map(slot=>[...stationAt(env,slot),...dimensions(env.placement?.[slot].turn??0).map(value=>value*4)]))
  for(const [cx,cz,width,depth] of boxes){
   for(let row=1;row<rows-1;row++)for(let col=1;col<cols-1;col++)
    if(Math.abs(cx-col)<width/2+1.2&&Math.abs(cz-row)<depth/2+1.2)blocked[idx(col,row)]=1
@@ -184,9 +186,11 @@ function exposure(layout,env){
  })
  const field=Array.from({length:total},()=>[])
  layout.forEach((slot,index)=>{
-  const [cx,cz]=stationAt(env,slot),angle=radians(env.angles[index])
+  const base=radians(env.placement?.[slot].turn??0)
+  const [cx,cz]=stationAt(env,slot),angle=base+radians(env.angles[index])
   const normal=[Math.sin(angle),Math.cos(angle)]
-  const [shift,retreat]=screenOffset(index,env.angles[index])
+  const [across,back]=screenOffset(index,env.angles[index])
+  const shift=across*Math.cos(base)+back*Math.sin(base),retreat=back*Math.cos(base)-across*Math.sin(base)
   const target=[cx/4+shift,panelCenter(index),cz/4+retreat]
   for(let row=1;row<rows-1;row++)for(let col=1;col<cols-1;col++){
    const dx=(col-cx)/4,dz=(row-cz)/4,range=Math.hypot(dx,dz)
@@ -194,7 +198,7 @@ function exposure(layout,env){
    const cosine=((dx-shift)*normal[0]+(dz-retreat)*normal[1])/Math.hypot(dx-shift,dz-retreat)
    const possible=cosine>=Math.cos(radians(halfAngle))
    const hidden=possible&&obstacles.some(box=>intercepted([col/4,1.55,row/4],target,box))
-   field[idx(col,row)].push({index,range,dx,dz,cosine,hidden,visible:possible&&!hidden})
+   field[idx(col,row)].push({index,range,dx,dz,base,cosine,hidden,visible:possible&&!hidden})
   }
  })
  return field
@@ -221,13 +225,15 @@ function behavior(guest,route,field,env,detail){
   if(!visit)continue
   const {step,opportunity}=visit
   if(stops.some(stop=>stop.step===step))continue
-  const {dx,dz,range,cosine}=opportunity
+  const {dx,dz,range,cosine,base}=opportunity
   const choice=guest.choices[index]
   const probability=(guest.target===index?.95:guest.type===0?.23:.52)*(.55+.45*cosine)
   if(choice.interest>=probability)continue
-  const trial=dz>0&&dz<=.8&&Math.abs(dx)<=.25&&choice.try<(guest.target===index?.7:.25)
+  const forward=dx*Math.sin(base)+dz*Math.cos(base)
+  const across=dx*Math.cos(base)-dz*Math.sin(base)
+  const trial=forward>1e-8&&forward<=.8+1e-8&&Math.abs(across)<=.25+1e-8&&choice.try<(guest.target===index?.7:.25)
   const duration=(trial?8:2)+Math.round(choice.seconds*(trial?100:80))/10
-  stops.push({step,index,duration,qualified:duration>=env.threshold,action:trial?'体验':'观察',dx:-dx,dz:-dz,range})
+  stops.push({step,index,duration,qualified:duration>=env.threshold,action:trial?'体验':'观察',dx:-dx,dz:-dz,range,base})
  }
  stops.sort((first,second)=>first.step-second.step)
  const result={...route,mask,visible,rear,blocked:blocked&~visible,stops}
@@ -319,9 +325,20 @@ export function simulate(layout,env=defaults,detail=false,batch=cohort(env)){
  const sideHeat=detail?sides.map(()=>new Uint16Array(total)):null
  const checkpoint=idx(...service(env))
  for(const guest of batch.trips){
-  const slot=stationAt(env,layout[guest.target])
-  const via=guest.type===0?null:guest.type===1?checkpoint:idx(slot[0]+guest.off,slot[1]+3)
-  const route=router({...guest,via})
+  let via=guest.type===1?checkpoint:null
+  if(guest.type===2){
+   const station=layout[guest.target]
+   const [east,south]=stationAt(env,station)
+   const angle=radians(env.placement?.[station].turn??0)
+   const approach=(center,offset,normal)=>{
+    const target=center+offset+3*normal
+    return Math.abs(normal)<.5?Math.round(target):normal>0?Math.ceil(target-1e-8):Math.floor(target+1e-8)
+   }
+   const targetX=approach(east,guest.off*Math.cos(angle),Math.sin(angle))
+   const targetZ=approach(south,-guest.off*Math.sin(angle),Math.cos(angle))
+   via=targetX>=1&&targetX<=47&&targetZ>=1&&targetZ<=31?idx(targetX,targetZ):-1
+  }
+  const route=via===-1?'找款点越出可通行区':router({...guest,via})
   const trip=typeof route==='string'?{error:route,path:[],mask:0,meters:0,seconds:0,visible:0,stops:[]}:behavior(guest,route,field,env,detail)
   record(all,guest,trip)
   record(bySide[guest.from],guest,trip)

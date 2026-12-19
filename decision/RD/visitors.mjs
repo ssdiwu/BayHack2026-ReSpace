@@ -124,7 +124,9 @@ function actor(style){
    const swing=stopped?.012*Math.sin(seconds*1.9+side):-extent*.86
    elbow.position.set(side*(using?.191:.211)*width,using?.23:.186,using?.143:swing)
    if(using){
-    hand.position.set(root.position.x+pose.dx+side*.104,deskHeight+.071+.006*Math.sin(seconds*8+side),root.position.z+pose.dy+.243)
+    const angle=pose.stop.base
+    hand.position.set(root.position.x+pose.dx+side*.104*Math.cos(angle)+.243*Math.sin(angle),
+     deskHeight+.071+.006*Math.sin(seconds*8+side),root.position.z+pose.dy+.243*Math.cos(angle)-side*.104*Math.sin(angle))
     body.worldToLocal(hand.position)
     elbow.position.lerpVectors(shoulder.position,hand.position,.5)
     elbow.position.y-=.09

@@ -29,7 +29,7 @@ export function createStage(canvas,width=1440,height=960){
  gl.setSize(width,height,false)
  gl.shadowMap.enabled=true
  gl.shadowMap.type=THREE.PCFSoftShadowMap
- const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(49,width/height,.035,100)
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,width/height,.035,100)
  scene.background=new THREE.Color('#dae2dd')
  const light=new THREE.DirectionalLight(0xfff1e1,2.16)
  light.position.set(-3,11,6)
@@ -113,6 +113,7 @@ export function createStage(canvas,width=1440,height=960){
  const visitors=makeVisitors(scene)
  const line=new THREE.MeshBasicMaterial({color:'#07534b'})
  function render(data,index,seconds,which='3d',options={}){
+  const cam=options.camera||camera
   const {heat='traffic',cones=true,side=-1,solo=false,lines=true}=options
   build(data)
   const trip=data.trips[index],pose=poseAt(trip,seconds)
@@ -130,6 +131,7 @@ export function createStage(canvas,width=1440,height=960){
    stations.forEach((station,product)=>{
     const [x,z]=stationAt(data.env,data.layout[product])
     station.root.position.set(x/4-6,0,z/4-4)
+    station.root.rotation.y=(data.env.placement?.[data.layout[product]].turn??0)*Math.PI/180
     station.swivel(data.env.angles[product])
    })
    if(route){scene.remove(route);route.geometry.dispose()}
@@ -187,6 +189,6 @@ export function createStage(canvas,width=1440,height=960){
   gl.render(scene,cam)
   return {count,pose}
  }
- Object.assign(render,{scene,camera:cam,renderer:gl,stations})
+ Object.assign(render,{scene,camera,renderer:gl,stations})
  return render
 }

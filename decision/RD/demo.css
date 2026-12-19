@@ -20,6 +20,16 @@ nav button:last-child,.acts button,.people button,.ghost{border-color:#bfcec6;ba
 main{display:grid;grid-template-columns:minmax(0,1fr) clamp(355px,29vw,450px);height:calc(100dvh - 68px);min-height:610px}
 #stage{position:relative;overflow:hidden;background:#deded5}
 #space{position:absolute;inset:0;width:100%;height:100%;display:block}
+#measure{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.editing #space{cursor:grab;touch-action:none}
+.editing #space:active{cursor:grabbing}
+.editing :is(.camera,.layers,.caption,.transport,#legend){display:none}
+#place{background:var(--mint);font-weight:650}
+#distances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;color:#7d371c;background:#f9ecde;padding:12px;border-radius:8px;margin:12px 0}
+#distances span{display:flex;justify-content:space-between}
+#validity{font-size:14px;color:var(--orange)}
+#positionForm input:disabled{opacity:.65}
+#stage.editing+aside #status{color:var(--orange)}
 .camera,.layers{position:absolute;top:20px;gap:2px;padding:4px;background:var(--paper);border-radius:10px;box-shadow:0 2px 13px #153d3514}
 .camera{left:20px}.layers{right:20px}
 .camera button,.layers button{font-size:14px;min-height:34px;padding:6px 12px}
@@ -90,7 +100,7 @@ th,td{border-bottom:1px solid var(--edge);padding:7px 9px}th:first-child,td:firs
  nav button{padding:6px 7px;font-size:13px}
 }
 @media(max-width:520px){
- .brand span{display:none}.brand svg{width:24px}.brand{gap:3px}nav{gap:0}nav button{padding:5px}
+ .brand span{display:none}.brand svg{width:24px}.brand{gap:3px}nav{gap:0}nav button{padding:4px;font-size:12px}
  .camera button,.layers button{font-size:12px;padding:4px;min-height:29px}.camera,.layers{padding:2px}
  .layers{top:51px}#legend{font-size:11px;top:88px;right:10px}
  .transport button{min-width:34px;padding:6px;font-size:13px}

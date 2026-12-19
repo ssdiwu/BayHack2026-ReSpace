@@ -4,6 +4,8 @@ import {angleAt,fixed,sample} from './rotation.mjs'
 import {poseAt,sides} from './engine.mjs'
 import {choice,cost,documentFor,evidence} from './handoff.mjs'
 import {signed} from './decision.mjs'
+import {openEditor} from './editor.mjs'
+import {tablesFor} from './placement.mjs'
 
 const get=id=>document.getElementById(id)
 const text=(id,value)=>get(id).textContent=value
@@ -13,13 +15,13 @@ const quiet=matchMedia('(prefers-reduced-motion: reduce)')
 const history=[]
 const initialState=()=>({stamp:20.11,visitor:5,view:'close',partner:0,heat:false,cones:false,speed:1,playing:!quiet.matches,index:0})
 let state=initialState(),config=structuredClone(projectDefaults),data=projectData(config)
-let studio,worker,entry,replay,hold,mode='intro',progress=[],last=0,stagedGoal=config.goal
+let studio,worker,entry,replay,hold,editor,mode='intro',progress=[],last=0,stagedGoal=config.goal
 const solverUrl=URL.createObjectURL(new Blob([document.getElementById('solver').textContent],{type:'text/javascript'}))
 const session=Date.now().toString(36).toUpperCase()
 const endTime=()=>Math.max(...data.trips.map(trip=>trip.arrival+trip.seconds))
 const goalButtons=()=>`<div class="goal">${[2,0,1,3,4].map(index=>`<button data-goal="${index}" aria-pressed="${index===stagedGoal}">${labels[index]}</button>`).join('')}</div>`
 const action=(id,label,primary=false)=>`<button data-action="${id}" class="${primary?'primary':'text'}">${label}</button>`
-const conditions=()=>`${config.wall===-1?'四面开放':sides[config.wall]+'侧背墙'} · ${config.parallel?'并排同内容':'三桌错开'} · 1,000 模拟访次`
+const conditions=()=>`${config.wall===-1?'四面开放':sides[config.wall]+'侧背墙'} · ${config.placement?'自定桌位':config.parallel?'并排同内容':'三桌错开'} · 1,000 模拟访次`
 const tell=message=>text('status',message)
 const current=()=>hold?0:state.index
 const holdButton=get('hold')
@@ -44,19 +46,20 @@ function sync(){
  document.querySelectorAll('[data-view]').forEach(button=>pressed(button,button.dataset.view===state.view))
  get('legend').hidden=!state.heat&&!state.cones
  text('legend',[state.heat?'橙色 · 累计经过':null,state.cones?'青色 · 正面　琥珀 · 背环方向':null].filter(Boolean).join('　'))
- const locked=!!replay||mode==='running'
- for(const node of document.querySelectorAll('#stage button:not(#skip), #time, #conditions, #records'))node.disabled=locked
+ const locked=!!replay||mode==='running'||!!editor
+ for(const node of document.querySelectorAll('#stage button:not(#skip), #time, #conditions, #records, #place'))node.disabled=locked
  get('skip').hidden=!replay
  holdButton.hidden=locked||!entry||!state.index
  toggle(state.playing)
 }
 function draw(now=performance.now()){
  if(!studio)return
+ if(editor){editor.render();return}
  const index=current(),plan=entry?.round.plans[index]
  const drive=plan?.drive??fixed
  const previous=replay?.previous
  const {count,pose}=studio.draw(data,state,drive,previous,previous?1-(now-replay.changed)/530:0)
- const angle=angleAt(drive,state.stamp)
+ const angle=(angleAt(drive,state.stamp)+(data.env.placement?.[0].turn??0))%360
  get('time').value=state.stamp
  text('clock',`${state.stamp.toFixed(1)} s`)
  const shot=state.view==='eye'&&pose?`#${state.visitor+1} · 固定眼位`:state.view==='product'?'RD280U · 3∶2':`画面抽样 ${count} 人`
@@ -192,6 +195,8 @@ function newEntry(round,goal){
 function run(next){
  const configNext={...next,goal:stagedGoal}
  const input=projectData(configNext)
+ if(layoutChanged(config,configNext))invalidateLayout()
+ closeEditor()
  toggle(false)
  replay=null
  hold=false
@@ -263,9 +268,42 @@ form.onsubmit=event=>{
  const next={...config,parallel:!!Number(fields.parallel.value),lock:fields.lock.checked,
   inflow:sides.map((_,index)=>Number(fields['flow'+index].value)),price:fields.price.value===''?null:fields.price.valueAsNumber}
  for(const key of ['wall','period','initial','front','rear','cap','minimum'])next[key]=Number(fields[key].value)
+ if(next.parallel!==config.parallel){
+  if(tablesFor(config).some(table=>table.locked))return text('formError','已有桌位锁定。请先在移动测距中解锁，再切换布局。')
+  delete next.placement
+  delete next.focusTable
+ }
  try{run(next);get('options').close()}catch(error){text('formError',error.message)}
 }
+function closeEditor(){
+ editor?.close()
+ editor=null
+}
+function invalidateLayout(){
+ history.forEach(item=>{
+  item.invalid=true
+  if(item.confirmed){item.confirmed=false;item.withdrawn=true}
+ })
+ entry=null
+ mode='intro'
+}
+function layoutChanged(before,after){
+ return before.wall!==after.wall||before.parallel!==after.parallel||JSON.stringify(tablesFor(before))!==JSON.stringify(tablesFor(after))
+}
+get('place').onclick=()=>{
+ if(!studio)return tell('三维不可用，无法测距。')
+ toggle(false)
+ tell('')
+ document.querySelectorAll('.steps span').forEach((item,index)=>item.classList.toggle('active',index===1))
+ editor=openEditor({data,config,studio,invalidate:invalidateLayout,
+  commit:next=>{try{run(next)}catch(error){tell(error.message)}},
+  leave:()=>{closeEditor();showPanel();sync();draw()}})
+ sync()
+ document.querySelector('aside').scrollTop=0
+}
 function restart(){
+ closeEditor()
+ if(layoutChanged(config,projectDefaults))invalidateLayout()
  worker?.terminate()
  worker=null
  hold=false
@@ -282,7 +320,7 @@ function restart(){
 }
 panel.onclick=event=>{
  const button=event.target.closest('button')
- if(!button||replay||mode==='running')return
+ if(!button||replay||editor||mode==='running')return
  const {goal,plan,action:command,person}=button.dataset
  if(goal!=null){
   stagedGoal=Number(goal)
@@ -311,11 +349,17 @@ panel.onclick=event=>{
  }else if(command==='export')download()
 }
 get('records').onclick=()=>showInfo('本次打开期间的试排记录',
- history.length?history.map((item,index)=>`<button data-history="${index}" class="record">${item.id}　${item.ranking.metric}　${choice(item.ranking.best)}　${item.confirmed?'已确认':item.withdrawn?'已撤回':'待确认'}</button>`).reverse().join(''):'<p>还没有试排。点「试排三种方案」开始。</p>')
+ history.length?history.map((item,index)=>`<button data-history="${index}" class="record">${item.id}　${item.ranking.metric}　${choice(item.ranking.best)}　${item.invalid?'已失效 · 仅查看':item.confirmed?'已确认':item.withdrawn?'已撤回':'待确认'}</button>`).reverse().join(''):'<p>还没有试排。点「试排三种方案」开始。</p>')
 get('infoContent').onclick=event=>{
  const node=event.target.closest('[data-history]')
  if(!node)return
- entry=history[Number(node.dataset.history)]
+ const previous=history[Number(node.dataset.history)]
+ if(previous.invalid){
+  text('infoTitle','旧桌位 · 已失效')
+  get('infoContent').innerHTML=evidence(previous)
+  return
+ }
+ entry=previous
  config=entry.round.config
  stagedGoal=entry.ranking.goal
  data=projectData(config)

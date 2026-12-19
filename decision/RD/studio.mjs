@@ -118,5 +118,28 @@ export function createStudio(canvas){
    labels:mode==='3d',cones:false,lines:mode==='3d'&&!!pose,filter,arrange,frame})
  }
  setSize()
- return {draw,setSize}
+ const overhead=new THREE.OrthographicCamera(-7,7,5,-5,.1,50)
+ function edit(data,tables,scale){
+  hall.visible=false
+  ghost.visible=false
+  rig.content(data.env.parallel)
+  lastParallel=data.env.parallel
+  const halfW=canvas.clientWidth/(2*scale),halfH=canvas.clientHeight/(2*scale)
+  const frame=camera=>{
+   Object.assign(camera,{left:-halfW,right:halfW,top:halfH,bottom:-halfH})
+   camera.up.set(0,0,-1)
+   camera.position.set(0,14,0)
+   camera.lookAt(0,0,0)
+  }
+  const arrange=stations=>{
+   rig.place(data,{direction:0,swivel:0,initial:0,period:30},0,false)
+   stations.forEach((station,index)=>{
+    const table=tables[index]
+    station.root.position.set(table.east-6,0,table.south-4)
+    station.root.rotation.y=radians(table.turn)
+   })
+  }
+  stage(data,0,0,'3d',{camera:overhead,frame,arrange,heat:'none',cones:false,lines:false,labels:false,filter:()=>false})
+ }
+ return {draw,setSize,edit}
 }

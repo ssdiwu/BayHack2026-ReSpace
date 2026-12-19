@@ -18,8 +18,8 @@ export function angleAt(drive,stamp){
  return ((drive.initial-drive.direction*360*stamp/drive.period)%360+360)%360
 }
 export function tracks(config){
- const env={...defaults,wall:config.wall,inflow:config.inflow,parallel:config.parallel,angles:[0,0,0]}
- const layout=config.parallel?[0,1,2]:start
+ const env={...defaults,wall:config.wall,inflow:config.inflow,parallel:config.parallel,placement:config.placement,angles:[0,0,0]}
+ const layout=config.parallel||config.placement?[0,1,2]:start
  const result=simulate(layout,env,true,cohort(env))
  const trips=result.trips.map(trip=>{
   const timeline=trip.timeline?.map(frame=>({
@@ -32,7 +32,7 @@ export function tracks(config){
  return {trips,centers,obstacles,env,layout,origins:result.origins,fail:result.fail,count:result.count,out:result.out,ports:result.ports,heat:result.heat}
 }
 export function zones(data,drive,stamp){
- const spin=angleAt(drive,stamp),yaw=radians(spin)
+ const spin=angleAt(drive,stamp)+(data.env?.placement?.[0].turn??0),yaw=radians(spin)
  const face=radians(spin+drive.swivel)
  const [shift,depth]=screenOffset(0,drive.swivel)
  const [east,south]=data.centers[0]
@@ -42,7 +42,10 @@ export function zones(data,drive,stamp){
  const lift=drive.direction?plateHeight:0
  const front=[horizontal,panelCenter(0)+lift,vertical,normalX,normalZ]
  const rear=[horizontal-normalX*pivotDepth[0],.88+lift+catalog[0].high-.2043,vertical-normalZ*pivotDepth[0],-normalX,-normalZ]
- return [front,rear,...data.centers.slice(1).map(([left,top],index)=>[left,panelCenter(index+1),top,0,1])]
+ return [front,rear,...data.centers.slice(1).map(([left,top],index)=>{
+  const angle=radians(data.env?.placement?.[index+1].turn??0)
+  return [left,panelCenter(index+1),top,Math.sin(angle),Math.cos(angle)]
+ })]
 }
 function exposed(data,east,south,zone){
  const horizontal=east-zone[0],vertical=south-zone[2]
