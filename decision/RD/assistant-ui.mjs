@@ -8,7 +8,7 @@ const get=id=>document.getElementById(id)
 const offsetName=offset=>offset===0?'原位':offset<0?'西移 0.50 m':'东移 0.50 m'
 const clock=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false})
 export function installAssistant({readProject,adopt}){
- const dialog=get('piDialog'),form=get('piForm'),question=get('piQuestion'),send=get('piSend'),carry=get('piCarry'),log=get('piLog'),result=get('piResult'),status=get('piStatus'),evidence=get('piEvidence')
+ const dialog=get('piDialog'),form=get('piForm'),question=get('piQuestion'),model=get('piModel'),send=get('piSend'),carry=get('piCarry'),log=get('piLog'),result=get('piResult'),status=get('piStatus'),evidence=get('piEvidence')
  const tabs=get('piTabs'),note=get('piCanvasNote'),button=get('assistant'),summary=get('piProjectSummary')
  let studio=null,controller=null,proposal=null,rows=[],selected=0,ready=false,request=0
  const updateSummary=()=>{const current=readProject(),config=current.config,tables=tablesFor(config);summary.textContent=`当前版本 ${current.version||projectVersion(config)} · ${config.wall===-1?'四面开放':'局部背墙'} · ${tables.length} 张展桌 · 1,000 次模拟访客 · Pi 只在副本中试排，确认仍由人完成。`}
@@ -95,7 +95,7 @@ export function installAssistant({readProject,adopt}){
   status.textContent='Pi 正在理解需求并调用本地试算，尚未生成建议…';setActions()
   try{
    const response=await fetch('/api/assistant/ask',{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
-    body:JSON.stringify({version,project:snapshot.config,question:text.trim()}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(70000)])})
+    body:JSON.stringify({version,project:snapshot.config,question:text.trim(),modelId:model.value}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(70000)])})
    const payload=await response.json().catch(()=>({error:'本机服务没有返回有效结果。'}))
    if(!response.ok)throw Error(payload.error||'本机助手请求失败。')
    if(projectVersion(readProject().config)!==version||payload.version!==version)throw Error('项目已变化，这份建议已过期，不能采用。')
@@ -137,19 +137,27 @@ export function installAssistant({readProject,adopt}){
  }
  get('piStop').onclick=()=>{request++;controller?.abort();controller=null;clearProposal('已取消，未采用。');status.textContent='本轮已取消';setActions()}
  get('piRetry').onclick=()=>{probe()}
+ model.onchange=()=>{clearProposal('已切换模型，请重新请求试排。');probe()}
  get('piClose').onclick=()=>dialog.close()
  dialog.addEventListener('close',()=>{request++;controller?.abort();controller=null;setActions()})
  async function probe(){
   ready=false;send.disabled=true;clearProposal('')
-  status.textContent='正在检查本机 Pi 助手，不发送项目数据…'
+  status.textContent='正在检查本机 Agent 模型，不发送项目数据…'
   try{
    if(location.protocol!=='http:'||!['localhost','127.0.0.1'].includes(location.hostname))throw Error('离线模式')
    const response=await fetch('/api/assistant/health',{signal:AbortSignal.timeout(2400),cache:'no-store',redirect:'error'})
    const info=await response.json()
-   if(!response.ok||!info.available)throw Error('本机模型尚未就绪。')
-   ready=true;send.disabled=false;status.textContent=`已连接本机 Pi · ${info.model} · 仅本机处理，不上传项目数据。`
+   if(!response.ok)throw Error('本机 Agent 服务尚未就绪。')
+   if(model.value.startsWith('magpie:')){
+    const id=model.value.slice('magpie:'.length),entry=info.magpie?.find(item=>item.id===id)
+    if(!entry)throw Error(id.includes('mmx')?'本机喜鹊没有提供 MMX auto。':'本机喜鹊模型尚未就绪。')
+    ready=true;send.disabled=false;status.textContent=`已连接喜鹊 · ${entry.name||id} · 仅本机受控试算。`
+   }else{
+    if(!info.pi?.available&&!info.available)throw Error('本机 Pi 模型尚未就绪。')
+    ready=true;send.disabled=false;status.textContent=`已连接本机 Pi · ${info.pi?.model||info.model||'本地模型'} · 仅本机处理。`
+   }
   }catch(error){
-   status.textContent='当前未连接模型服务。本文件仍可离线手动试排。启动本机助手后点“重试”。'
+   status.textContent='当前未连接所选模型。本文件仍可离线手动试排。启动本机 Agent 服务后点“重试”。'
    clearProposal('Pi 是可选入口：模型未就绪时不会生成建议。')
   }
   setActions()

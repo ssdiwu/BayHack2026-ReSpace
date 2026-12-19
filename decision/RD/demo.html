@@ -68,6 +68,7 @@
    <div class="piExamples"><button type="button" data-prompt="正面至少保住 225 次">正面至少保住 225 次</button><button type="button" data-prompt="正面至少保住 229 次">正面至少保住 229 次</button></div>
    <form id="piForm"><label for="piQuestion">你想守住哪条条件？</label>
     <textarea id="piQuestion" rows="2" maxlength="300" required placeholder="例如：正面至少保住 225 次。仅比较原位和东西各半米。"></textarea>
+    <label for="piModel">本机模型</label><select id="piModel"><option value="magpie:group/glm-auto">喜鹊 · GLM 自动</option><option value="magpie:grok/grok-4.7@500k">喜鹊 · Grok 4.7</option><option value="magpie:grok/grok-4.7-build-fast@500k">喜鹊 · Grok 4.7 Fast</option><option value="magpie:group/mmx-auto" disabled>喜鹊 · MMX auto（本机未提供）</option><option value="pi:qwen3:0.6b">本机 Pi · Qwen3 0.6B</option></select>
     <button type="submit" id="piSend" class="primary" disabled>交给 Pi 试排</button></form>
    <p id="piStatus" class="muted" role="status"></p>
    <div class="acts"><button id="piCarry" class="primary" type="button" disabled>带入主工作台，重新计算后确认 →</button></div>
