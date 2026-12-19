@@ -53,15 +53,7 @@ input[type=range]{margin:8px 0}
 #inventory,#remove{margin-top:10px}
 #stock{border:0;padding-bottom:0}
 #inventory button,#catalog button{font-size:14px;padding:9px 4px}
-#take{width:100%;margin-top:14px;background:#f3ead9;border-color:#bd9a66}
 #sources{margin-top:12px}
-#brief{font-size:18px;color:#16463b;background:#f3ead9;border-left:3px solid #b67b36;padding:14px;margin-bottom:0}
-#duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-#duo>div{background:#e9eee6;padding:10px;border-radius:6px}
-#duo strong{font-size:27px;display:block}
-#duo span{font-size:13px}
-#seats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
-#seats .primary{grid-column:1/-1;margin-top:0;margin-bottom:4px}
 #library{margin-top:16px}
 #inspect{padding-top:0;border:0}
 #switch{margin-top:15px}

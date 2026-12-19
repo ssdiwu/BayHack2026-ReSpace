@@ -48,13 +48,35 @@ new ResizeObserver(()=>{
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
   render()
 }).observe(canvas)
-const chair=(await new GLTFLoader().loadAsync('./assets/chair-02-hybrid.glb')).scene
+const models=new Map(), cache=new Map()
+function officeChair() {
+  const model=new THREE.Group()
+  const frame='#263c39',fabric='#428567'
+  box(model,0,.46,0,.55,.10,.52,fabric,.047)
+  box(model,0,.83,-.25,.51,.62,.085,fabric,.04).rotation.x=-.11
+  box(model,0,.59,-.28,.08,.38,.055,frame,.02)
+  for(const side of [-1,1]) {
+    box(model,side*.29,.536,0,.04,.24,.07,frame,.014)
+    box(model,side*.29,.67,0,.074,.045,.35,frame,.02)
+  }
+  drum(model,.04,.34,.27,new THREE.MeshStandardMaterial({color:frame}))
+  for(let index=0;index<5;index++) {
+    const spoke=new THREE.Group()
+    spoke.rotation.y=index*2*Math.PI/5
+    box(spoke,0,.106,.16,.055,.05,.35,frame,.02).rotation.x=.11
+    box(spoke,0,.044,.318,.07,.088,.09,frame,.032)
+    model.add(spoke)
+  }
+  return model
+}
+const localChair=new URLSearchParams(location.search).get('chair')==='local'
+const chair=localChair?(await new GLTFLoader().loadAsync('./assets/chair-02-hybrid.glb')).scene:officeChair()
+if(localChair)document.getElementById('chairSource').textContent='本机实拍模型，人工修正椅身并重建底座'
 const bounds=new THREE.Box3().setFromObject(chair), center=bounds.getCenter(vector())
 chair.position.set(-center.x,-bounds.min.y,-center.z)
 const unit=new THREE.Group()
 unit.add(chair)
 const size=bounds.getSize(vector())
-const models=new Map(), cache=new Map()
 const floor=new THREE.Group(), cable=new THREE.Group(), ghosts=new THREE.Group()
 const sun=new THREE.DirectionalLight(0xffe9cb,2.05)
 sun.position.set(-4,7,3)
