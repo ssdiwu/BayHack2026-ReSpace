@@ -2,17 +2,13 @@ import {createStudio} from './studio.mjs'
 import {confirmRound,counterexample,decisionText,directionRows,labels,names,objectives,projectData,projectDefaults,projectVersion,rankRound} from './planner.mjs'
 import {angleAt,fixed,sample} from './rotation.mjs'
 import {poseAt,sides} from './engine.mjs'
-import {choice,documentFor,evidence} from './handoff.mjs'
+import {choice,cost,documentFor,evidence} from './handoff.mjs'
 import {signed} from './decision.mjs'
 import {openEditor} from './editor.mjs'
 import {tablesFor} from './placement.mjs'
 import {installAssistant} from './assistant-ui.mjs'
 import {installProjects,saveProject,loadProject} from './projects.mjs'
 import {installBlank} from './site-ui.mjs'
-import {installBlankAssistant} from './blank-agent-ui.mjs'
-import {installTeaAssistant} from './tea-agent-ui.mjs'
-import {ceramicCase} from './tile-case.mjs'
-import {prepareReplay} from './replay.mjs'
 
 const get=id=>document.getElementById(id)
 const text=(id,value)=>get(id).textContent=value
@@ -23,7 +19,6 @@ const history=[]
 const initialState=()=>({stamp:20.11,visitor:5,view:'close',partner:0,heat:false,cones:false,speed:1,playing:!quiet.matches,index:0})
 let state=initialState(),config=structuredClone(projectDefaults),data=projectData(config)
 let studio,worker,entry,replay,hold,editor,mode='intro',progress=[],last=0,stagedGoal=config.goal
-let qualityMode='decision'
 const solverUrl=URL.createObjectURL(new Blob([document.getElementById('solver').textContent],{type:'text/javascript'}))
 const session=Date.now().toString(36).toUpperCase()
 const endTime=()=>Math.max(...data.trips.map(trip=>trip.arrival+trip.seconds))
@@ -88,7 +83,7 @@ function tick(now){
    }
   }
   draw(now)
- }else if(state.playing&&now-last>=32){
+ }else if(state.playing&&studio.cinema.frameDue(now-last)){
   state.stamp+=(now-last)*state.speed/1000
   last=now
   if(state.stamp>Number(get('time').max))state.stamp=0
@@ -143,14 +138,14 @@ function showPanel(){
   active?`<p class="warn">当前有效单 ${active.id}。确认新方案会替代该单。</p>`:''
  panel.innerHTML=`${accepted}<div class="label">${withdrawn?'已撤回 · ':''}${conditions()}</div>
   <h1>${result.title}</h1><p>${result.action}</p>${confirmed?'':goalButtons()}
-  <div class="metricDefinition"><b>${result.target}</b><br>${result.metricDefinition}<br>${result.hardConstraint}</div>
-  <p class="muted">指标口径：${metric} · 分母为 1,000 次模拟入场，点方案看机位</p>${rows}
+  <p class="muted">${metric} · 每千模拟入场，点方案看机位</p>${rows}
   ${candidates.some(item=>item.issues.length)?`<p class="warn">${candidates.filter(item=>item.issues.length).map(item=>'ABC'[item.index]+' '+item.issues.join('、')).join('。')}</p>`:''}
   ${blockedAlt.length?`<p class="warn">${names[rival]} 只作受限参照，不采用：${blockedAlt.join('；')}。</p>`:
   `<h3>${names[rival]} 相对固定方案</h3>
   <p>正面 ${signed(comparison.front-base.front)} 次，背环 ${signed(comparison.rear-base.rear)} 次。${risk}</p>
   <div class="people"><button data-person="gains" ${delta.gains.length?'':'disabled'}>看新增 ${delta.gains.length} 次</button>
    <button data-person="losses" ${delta.losses.length?'':'disabled'}>看失去 ${delta.losses.length} 次</button></div>`}
+  <p class="muted">${cost(round,ranking)}</p>
   <div class="acts">${confirmed?action('export','下载已确认建议单　↓',true)+action('withdraw','撤回确认'):
    (best<0?action('edit','调整限制',true):action('approve',(active?'替换为方案 ':'确认试摆方案 ')+['A','B','C'][best],true))+action('again','再次回放')}
    ${action('review','核对依据')}</div><p class="muted">本地规则搜索 · 仅计几何机会</p>`
@@ -182,7 +177,11 @@ function finishReplay(){
 }
 function startReplay(){
  toggle(false)
- state=prepareReplay(state)
+ state.view='product'
+ state.index=0
+ state.partner=0
+ state.cones=false
+ state.heat=false
  const phase=state.stamp/config.period%1
  if(Math.abs(Math.sin(phase*2*Math.PI))<.38){
   state.stamp=(Math.floor(state.stamp/config.period)+.34)*config.period
@@ -409,7 +408,6 @@ get('time').oninput=()=>{
 get('next').onclick=()=>{toggle(false);tell('');nextVisitor();sync();draw()}
 get('heat').onclick=()=>{state.heat=!state.heat;chooseView('3d')}
 get('zones').onclick=()=>{state.cones=!state.cones;chooseView('3d')}
-get('quality').onclick=()=>{qualityMode=studio.setQuality(qualityMode==='cinematic'?'decision':'cinematic');get('rdApp').classList.toggle('filmMode',qualityMode==='cinematic');get('quality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';pressed(get('quality'),qualityMode==='cinematic');draw()}
 function compare(active){
  if(hold===active)return
  hold=active
@@ -424,8 +422,7 @@ holdButton.onkeyup=holdButton.onblur=()=>compare(false)
 window.onblur=()=>{if(hold)compare(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)toggle(false)})
 try{
-studio=createStudio(get('space'))
-studio.setQuality('decision')
+ studio=createStudio(get('space'))
  installAssistant({readProject:()=>({config}),adopt:({config:next,version,study})=>{
   if(projectVersion(config)!==version)return tell('这份建议已过期，请重新试排。')
   stagedGoal=1
@@ -453,7 +450,4 @@ let resumePlayback=false
  }
 })
 const blankNavigation=installBlank({openHub:()=>projectNavigation.open(get('hub'))})
-installBlankAssistant({readProject:blankNavigation.readProject,preview:blankNavigation.previewAgent,adopt:blankNavigation.adoptAgent,drawPreview:blankNavigation.drawPreview})
-installTeaAssistant({readGallery:projectNavigation.readGallery,adoptGallery:projectNavigation.adoptGallery})
 get('openBlank').onclick=()=>blankNavigation.open()
-get('openTile').onclick=()=>blankNavigation.open(ceramicCase())

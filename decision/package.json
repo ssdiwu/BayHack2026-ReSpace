@@ -2,6 +2,7 @@
   "name": "respace-decision",
   "private": true,
   "scripts": {
+    "start": "node twin/server.mjs",
     "build": "node RD/pack.mjs models && node RD/pack.mjs scene && node RD/pack.mjs app",
     "test": "node --test"
   },

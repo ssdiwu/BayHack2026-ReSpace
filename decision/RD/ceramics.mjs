@@ -1,15 +1,15 @@
 import * as THREE from 'three'
-import {box,group,part,material,canvasMat} from './displays.mjs'
+import {installCinema,finish,contact,detail} from '../../workbench/cinema.mjs'
+import {box,group,part,canvasMat} from './displays.mjs'
 import {galleryItems,gallerySlots,gallerySizes,galleryFixtures,visibleMap,galleryTrips} from './gallery.mjs'
 import {makeVisitors,visibleGuests} from './visitors.mjs'
 import {cols,rows,point,poseAt,sides} from './engine.mjs'
-import {configureRenderer,physical} from './visuals.mjs'
 
-const brass=material('#c69952',.3,.5)
-const wood=material('#69402d',.48)
-const cream=material('#e1ceb0',.7)
+const brass=finish('steel','#dfb36c')
+const wood=finish('wood','#82553b')
+const cream=finish('stone','#efdbba')
 function vessel(item){
- const root=group(),glaze=material(item.color,.21,.05),edge=material(item.accent,.36,.32)
+ const root=group(),glaze=finish(item.type==='burner'?'steel':'glaze',item.color),edge=finish('steel',item.accent)
  const lathe=(finish,profile)=>{
   const spline=new THREE.SplineCurve(profile.map(pair=>new THREE.Vector2(...pair)))
   const shape=new THREE.LatheGeometry(spline.getPoints(profile.length*7),96)
@@ -79,24 +79,42 @@ function plaque(parent,key,text,width,height){
 export function galleryStage(canvas){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.015,70)
- const quality=configureRenderer(renderer,scene,{background:'#e6e2d7',environmentKey:'hall'});quality.setMode('decision')
- const sun=new THREE.DirectionalLight('#fff2e5',2.15),rim=new THREE.DirectionalLight('#f2fbff',1.5),fill=new THREE.DirectionalLight('#d6e8ff',.6)
+ scene.background=new THREE.Color('#e6e2d7')
+ const sun=new THREE.DirectionalLight('#fff2e5',2.15),rim=new THREE.DirectionalLight('#f2fbff',1.5)
  sun.position.set(-4,9,5);rim.position.set(4,4,-5)
- fill.position.set(-4,5,-7)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.003
- scene.add(sun,rim,fill,new THREE.HemisphereLight('#fffdf3','#bcae9b',1.35))
- const floor=physical('#b8b9b0',{roughness:.86}),platform=physical('#d8c4a4',{roughness:.68,clearcoat:.12})
- box(scene,floor,0,-.18,0,40,.2,40)
- box(scene,platform,0,-.05,0,12,.1,8)
+ scene.add(sun,rim,new THREE.HemisphereLight('#fffdf3','#bcae9b',1.35))
+ const cinema=installCinema(renderer,scene,camera)
+ canvas.parentElement.querySelector('.camera')?.append(cinema.control)
+ box(scene,finish('stone','#bbb6aa'),0,-.18,0,40,.2,40)
+ box(scene,finish('wood','#e0cba9'),0,-.05,0,12,.1,8)
+ // 只在场界之外搭设逆光格栅，供眼位与近景取景；俯视时让出所有入口。
+ const court=group(scene)
+ const silk=new THREE.MeshStandardMaterial({color:0xffefd7,emissive:0xffe2b9,emissiveIntensity:.67})
+ for(let side=0;side<4;side++){
+  const wing=group(court);wing.rotation.y=side*Math.PI/2
+  const span=side%2?7:9,distance=side%2?9:7
+  detail(box(wing,silk,0,1.9,-distance,span*2,4,.09))
+  for(let i=-span;i<=span;i++){
+   detail(box(wing,wood,i,1.9,-distance+.09,.07,4,.12))
+   detail(box(wing,wood,i+.13,1.9,-distance+.09,.018,4,.12))
+  }
+  for(const high of [.28,.43,2.7,3.54])detail(box(wing,wood,0,high,-distance+.17,span*2,.045,.06))
+ }
  for(let step=0;step<25;step++)box(scene,'#bca687',step/2-6,.001,0,.006,.002,8)
  for(const [cx,cz,width,depth,height] of galleryFixtures){
   const stand=group(scene,cx/4-6,0,cz/4-4)
+  contact(stand,0,.002,0,width/4,depth/4)
   const coreHeight=width===10?height-.024:height
   box(stand,wood,0,coreHeight/2,0,width/4,coreHeight,width===10?.21:depth/4,.009)
   if(width===10){
-   for(const side of [-1,1])for(let index=-25;index<=25;index++)box(stand,'#9b6846',index*.048,height/2,side*.11,.028,height-.08,.03)
+   const slats=new THREE.InstancedMesh(new THREE.BoxGeometry(.028,height-.08,.03),finish('wood','#a87954'),102)
+   const transform=new THREE.Matrix4()
+   let slot=0
+   for(const side of [-1,1])for(let index=-25;index<=25;index++)slats.setMatrixAt(slot++,transform.makeTranslation(index*.048,height/2,side*.11))
+   stand.add(slats)
    box(stand,brass,0,height-.012,0,2.5,.024,.25)
    plaque(stand,'sign','茶 器   /   山 月 集',1.36,.29).position.set(0,.81,.129)
   }
@@ -112,7 +130,8 @@ export function galleryStage(canvas){
   const root=group(scene),body=box(root,cream,0,0,0,1,1,1),base=box(root,wood,0,.04,0,1,.08,1)
   const top=box(root,wood,0,0,0,1,.045,1),inlay=box(root,brass,0,0,0,1,.009,1)
   const mark=plaque(root,'n'+index,`0${index+1}   山 月 集`,.38,.085)
-  return {root,body,base,top,inlay,mark}
+  const floorShadow=contact(root,0,.002,0,1,1),foot=contact(root,0,0,0,1,1)
+  return {root,body,base,top,inlay,mark,floorShadow,foot}
  })
  const pieces=galleryItems.map(vessel)
  const layer=document.createElement('canvas')
@@ -140,6 +159,9 @@ export function galleryStage(canvas){
   pieces.forEach(piece=>piece.removeFromParent())
   setup.exhibits.forEach(({item,size,slot,height,turn},index)=>{
    const {root,body,base,top,inlay,mark}=stands[index],[width,depth]=gallerySizes[size],[east,south]=gallerySlots[slot]
+   const {floorShadow,foot}=stands[index],piece=galleryItems[item]
+   floorShadow.scale.set(1.5*width,1.5*depth,1)
+   foot.position.y=height+.0006;foot.scale.set(piece.width*1.13,piece.depth*1.15,1)
    root.position.set(east-6,0,south-4);root.rotation.y=turn*Math.PI/180
    body.scale.set(width-.04,height-.08,depth-.04);body.position.y=height/2
    top.scale.set(width,.045,depth);top.position.y=height-.0225
@@ -168,10 +190,11 @@ export function galleryStage(canvas){
    paint.stroke();map.needsUpdate=true
   }
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight)
-  const scale=Math.min(1.65,devicePixelRatio,2048/width)
-  if(canvas.width!==Math.floor(width*scale)||canvas.height!==Math.floor(height*scale))renderer.setSize(width*scale,height*scale,false)
+  const scale=renderer.getPixelRatio()
+  if(canvas.width!==Math.floor(width*scale)||canvas.height!==Math.floor(height*scale))renderer.setSize(width,height,false)
   camera.aspect=width/height
   const overview=view==='hall'||view==='eye'&&!pose
+  court.visible=!overview
   overlay.visible=overview
   wall.material=overview?transparentWall:cream
   const entries=overview?visibleGuests(data,visitor,stamp-trip.arrival):[]
@@ -185,14 +208,14 @@ export function galleryStage(canvas){
    camera.position.set(pose.at[0]/4-6,setup.eyeHeight,pose.at[1]/4-4)
    camera.lookAt(target.x,1.02,target.z)
   }else{
-   camera.fov=36
-   const radius=Math.max(.92,1.08/camera.aspect),angle=display.turn*Math.PI/180+.4
-   camera.position.set(target.x+Math.sin(angle)*radius,display.height+.5,target.z+Math.cos(angle)*radius)
+   camera.fov=30
+   const radius=Math.max(1.05,1.21/camera.aspect),angle=display.turn*Math.PI/180+.48
+   camera.position.set(target.x+Math.sin(angle)*radius,display.height+.46,target.z+Math.cos(angle)*radius)
    camera.lookAt(target.x,display.height+galleryItems[display.item].height*.45,target.z)
   }
   camera.updateProjectionMatrix();renderer.render(scene,camera)
   return {count,pose,trip,endTime:data.endTime}
  }
  const transparentWall=new THREE.MeshStandardMaterial({color:'#88644e',transparent:true,opacity:.42})
- return {draw,arrive:(setup,visitor)=>{if(current!==setup)prepare(setup);return data.trips[visitor]},setQuality:quality.setMode}
+ return {draw,cinema,arrive:(setup,visitor)=>{if(current!==setup)prepare(setup);return data.trips[visitor]}}
 }

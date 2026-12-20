@@ -43,7 +43,7 @@ test('东移半米后重算，报告同步图、桌心、边距及三案新结�
  assert.deepEqual(round.plans.map(plan=>plan.all.both),[20,17,10])
  assert.equal(round.fail,0)
  const report=documentFor({id:'RD-move',confirmed:true,round,ranking:rankRound(round)})
- for(const value of ['<svg','北 1.60','东 8.30','南 5.60','西 2.30','<td>3.00</td><td>2.00</td>','固定方案达到条件 20 次'])assert.ok(report.includes(value))
+ for(const value of ['<svg','北 1.60','东 8.30','南 5.60','西 2.30','<td>3.00</td><td>2.00</td>','固定达标 20 次'])assert.ok(report.includes(value))
 })
 test('桌面朝东时，体验区域与找款点一起转到东侧',()=>{
  const round=runRound({...projectDefaults,placement:turned})

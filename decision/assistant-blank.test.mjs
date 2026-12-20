@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {blankSite,validateSite} from './RD/site.mjs'
 import {applyBlankToolChange,blankToolSchema,blankVersion,evaluateBlankCandidates} from './assistant/blank.mjs'
+import {ceramicCase} from './RD/tile-case.mjs'
 
 const makeSite=()=>{
  const site=blankSite()
@@ -52,4 +53,15 @@ test('空白 Agent 拒绝锁定物料越界，候选由当前引擎生成',()=>{
  assert.deepEqual(result.candidates.map(row=>row.label),['原案','Agent 建议'])
  assert.equal(result.candidates[0].metrics.main,site.items.length>0?result.candidates[0].metrics.main:0)
  assert.ok(result.candidates.every(row=>Number.isFinite(row.metrics.fail)))
+})
+
+
+test('佛山陶瓷案例沿用同一 Agent 副本工具并重算中岛变化',()=>{
+ const site=ceramicCase(),changed=applyBlankToolChange(site,{itemId:'tile-island',deltaEast:.5,deltaSouth:0,turn:null,mode:null,minimum:null,goal:null})
+ assert.match(site.caseNote,/真实瓷砖模型/)
+ assert.equal(changed.items.find(item=>item.id==='tile-island').east,6.5)
+ assert.equal(changed.items.find(item=>item.id==='tile-wall').locked,true)
+ const result=evaluateBlankCandidates(site,changed)
+ assert.equal(result.candidates.length,2)
+ assert.ok(result.candidates.every(row=>Number.isFinite(row.metrics.main)))
 })

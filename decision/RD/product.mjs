@@ -1,13 +1,12 @@
 import * as THREE from 'three'
-import {buildStation,box,material} from './displays.mjs'
+import {installCinema,finish} from '../../workbench/cinema.mjs'
+import {buildStation,box} from './displays.mjs'
 import {catalog,deskHeight,radians} from './specs.mjs'
 export {buildMonitor,buildStation} from './displays.mjs'
 export {catalog,deskHeight,tableSize} from './specs.mjs'
 export function studio(canvas,width=1600,height=900){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
  renderer.setSize(width,height,false)
- renderer.shadowMap.enabled=true
- renderer.shadowMap.type=THREE.PCFSoftShadowMap
  const scene=new THREE.Scene()
  const perspective=new THREE.PerspectiveCamera(32,width/height,.01,45)
  const half=.34,span=half*width/height
@@ -26,11 +25,14 @@ export function studio(canvas,width=1600,height=900){
  fill.position.set(3,.45,0)
  scene.add(key,rim,fill,new THREE.HemisphereLight(0xe7f3ff,0xdfd7ca,1.6))
  scene.background=new THREE.Color('#e6e9e7')
- const floor=box(scene,material('#ced4cf'),0,-.03,0,20,.06,20)
+ const cinema=installCinema(renderer,scene,perspective,()=>renderer.render(scene,camera))
+ canvas.parentElement?.querySelector('nav')?.append(cinema.control)
+ const floor=box(scene,finish('stone','#ced4cf'),0,-.03,0,20,.06,20)
  const stations=catalog.map((_,index)=>buildStation(index))
  stations.forEach(station=>scene.add(station.root))
  function draw(index=0,yaw=0,orbit=21,range=1.24,elevation=10,ortho=false,lit=false,desk=false){
   camera=ortho?orthographic:perspective
+  cinema.neutral(ortho)
   camera.zoom=ortho?1.24/range:1
   camera.updateProjectionMatrix()
   stations.forEach((station,item)=>station.root.visible=index===item)
@@ -46,5 +48,5 @@ export function studio(canvas,width=1600,height=900){
   renderer.render(scene,camera)
  }
  draw()
- return {renderer,scene,get camera(){return camera},stations,draw}
+ return {renderer,scene,get camera(){return camera},stations,draw,cinema}
 }

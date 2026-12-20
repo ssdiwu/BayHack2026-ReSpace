@@ -8,8 +8,16 @@ const get=name=>document.getElementById(name)
 const form=get('drives')
 form.elements.goal.replaceChildren(...measures.map((measure,index)=>new Option(measure,index)))
 form.elements.goal.selectedIndex=defaultTrial.goal
-const stage=createStage(get('world'),1440,960)
-const rig=installDrive(stage)
+let stage,rig
+try{
+ stage=createStage(get('world'),1440,960)
+ rig=installDrive(stage)
+}catch{
+ const message=document.createElement('p')
+ message.textContent='三维视图不可用，请检查 WebGL 2。可继续查看试排数据。'
+ get('world').replaceWith(message)
+ stage=null
+}
 let comparison,stamp=0,which='second',selected=0,cam='close',playing=false,last=0,end=0,partner=0
 const reportKeys=[...keys,'second','third']
 const labels=[...measures,'RD270Q 正面','RD320U 正面']
@@ -52,7 +60,7 @@ function render(){
  const turn=angleAt(drive,stamp)
  const arrange=()=>rig.place(data,drive,stamp,get('showZones').checked)
  const camera=cam==='eye'&&!pose?'3d':cam
- const {count}=stage(data,selected,time,camera,{arrange,heat:'none',cones:false,lines:false,inspect:true,partner,labels:camera==='3d',solo:camera==='eye'})
+ const count=stage?.(data,selected,time,camera,{arrange,heat:'none',cones:false,lines:false,inspect:true,partner,labels:camera==='3d',solo:camera==='eye'}).count??'—'
  get('stamp').textContent=`${which==='first'?'A':'B'} · 全场 ${stamp.toFixed(2)} 秒　整机 ${turn.toFixed(1)}°　支架 ${drive.swivel}°　${camera==='eye'?'定点检查':camera==='product'?'整机特写':'抽样 '+count+' 人'}`
  get('seek').value=stamp
  const choice=plan.visits[selected]
@@ -84,7 +92,7 @@ function calculate(){
  pause()
  partner=0
  try{comparison=compareDrives(config,baseline,candidate)}catch(error){get('driveStatus').textContent=error.message;return}
- rig.content(config.parallel)
+ rig?.content(config.parallel)
  const {data,gains,losses}=comparison
  end=Math.max(...data.trips.map(trip=>trip.arrival+trip.seconds))
  get('seek').max=end
@@ -136,7 +144,7 @@ get('download').onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(anchor.href),30000)
 }
 function tick(now){
- if(playing&&now-last>=32){
+ if(playing&&(stage?stage.cinema.frameDue(now-last):now-last>=32)){
   stamp=Math.min(end,stamp+(now-last)/1000*Number(get('speed').value))
   last=now
   render()

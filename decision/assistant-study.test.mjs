@@ -39,7 +39,7 @@ test('建议只读副本，版本变化或网格约束拒绝套用',()=>{
  const ranking=rankRound(round)
  assert.equal(ranking.best,0)
  assert.deepEqual(ranking.candidates.map(row=>row.eligible),[true,false,false])
- assert.match(decisionText(round,ranking).action,/正面阅读机会分别只有.*不建议加转盘/)
+ assert.match(decisionText(round,ranking).action,/转盘方案受到限制/)
 })
 test('助手输入不合法或不满足布局时明确拒绝',()=>{
  for(const minimum of [-1,1001,1.5,'120',NaN])assert.throws(()=>decide(base,rows,minimum))

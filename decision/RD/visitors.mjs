@@ -15,21 +15,26 @@ const palettes=[
  ['#6e8498','#e8ddca','#72665a','#d2956e'],
  ['#42404b','#85533c','#211c17','#e2a87b']
 ]
+import {finish as surface,contact,detail} from '../../workbench/cinema.mjs'
+const wardrobe=palettes.map(([jacket,pants])=>[surface('fabric',jacket),surface('fabric',pants)])
 const cloths=new Map()
 function fabric(parent,finish,profile,style){
  if(!cloths.has(style)){
-  const vertices=[],faces=[]
+  const vertices=[],faces=[],uv=[]
   for(const [row,[height,width,depth,offset=0]] of profile.entries()){
-   for(let step=0;step<20;step++){
+   for(let step=0;step<=20;step++){
     const angle=step*Math.PI/10
-    vertices.push(Math.cos(angle)*width,height,Math.sin(angle)*depth+offset)
-    if(row===0)continue
-    const first=(row-1)*20+step,second=(row-1)*20+(step+1)%20
-    faces.push(first,second,first+20,second,second+20,first+20)
+    const crease=1+.026*Math.sin(7*angle+height*4)+.012*Math.sin(4*angle-height*9)
+    vertices.push(Math.cos(angle)*width*crease,height,Math.sin(angle)*depth*crease+offset)
+    uv.push(step/20,row/(profile.length-1))
+    if(row===0||step===20)continue
+    const first=(row-1)*21+step,second=first+1
+    faces.push(first,second,first+21,second,second+21,first+21)
    }
   }
   const shape=new THREE.BufferGeometry()
   shape.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
+  shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
   shape.setIndex(faces)
   shape.computeVertexNormals()
   cloths.set(style,shape)
@@ -53,11 +58,12 @@ function limb(parent,finish,upper,lower,length,key){
  }
 }
 function actor(style){
- const [jacket,pants,hair,skin]=palettes[style]
+ const [jacket,,hair,skin]=palettes[style]
  const root=group(),hips=group(root),body=group(hips),head=group(body,0,.626,.019)
  const long=style%3===1,coat=style%2===0
  const width=[1.03,.92,.94,1.07,.91,1.08,1,.97][style]
- const shirt=material(jacket,.88),trousers=material(pants,.87)
+ const [shirt,trousers]=wardrobe[style]
+ contact(root,0,.001,0,.43,.45)
  const shoes=style%2?'#ede9db':'#2d2928'
  const build=group(body)
  build.scale.x=width
@@ -67,6 +73,8 @@ function actor(style){
  oval(build,coat?'#e9e5da':jacket,0,.528,0,.086,.035,.09)
  if(coat){
   box(build,'#eadfca',0,.37,.124,.069,.212,.012,.006)
+  for(const height of [.09,.16,.23])detail(oval(build,material('#aa8452',.27,.54),0,height,.119,.006,.006,.004))
+  detail(box(build,shirt,.104,.365,.108,.073,.064,.012,.005)).rotation.y=.38
   for(const side of [-1,1])box(build,shirt,side*.042,.391,.126,.043,.23,.014,.006).rotation.z=side*-.24
  }else{
   for(const side of [-1,1])box(build,'#4f4439',side*.049,.407,.134,.008,.235,.009).rotation.z=side*.37
@@ -76,6 +84,8 @@ function actor(style){
  if(style%4===1||style%4===3){
   box(build,'#283337',0,.245,-.154,.296,.396,.125,.052)
   box(build,'#45535a',0,.194,-.213,.237,.171,.036,.017)
+  detail(box(build,'#9b7955',0,.249,-.232,.196,.007,.005))
+  detail(box(build,'#c7ab7b',-.067,.237,-.237,.009,.025,.005)).rotation.z=-.42
   for(const side of [-1,1])box(build,'#293438',side*.132,.425,0,.034,.202,.235,.014).rotation.x=.4
  }
  oval(head,skin,0,.051,.013,.094,.127,.098)
@@ -91,7 +101,11 @@ function actor(style){
  for(const side of [-1,1]){
   oval(head,skin,.094*side,.035,0,.015,.025,.015)
   oval(head,'#30251f',.038*side,.056,.107,.006,.005,.004)
-  if(style%3===0)box(head,'#303637',.041*side,.057,.11,.07,.028,.006,.003)
+  detail(oval(head,hair,.039*side,.073,.106,.021,.003,.003)).rotation.z=-side*.11
+  if(style%3===0){
+   box(head,material('#303637',.15,.42),.041*side,.057,.11,.07,.028,.006,.003)
+   detail(box(head,'#393634',.085*side,.064,.061,.005,.006,.112)).rotation.y=-side*.16
+  }
  }
  if(style%3===0)box(head,'#303637',0,.062,.113,.022,.005,.005)
  box(head,'#925545',0,.004,.111,.029,.003,.002)
@@ -107,6 +121,7 @@ function actor(style){
   const boot=group(root)
   box(boot,shoes,0,.049,.044,.102,.079,.219,.032)
   box(boot,'#bfb7a7',0,.014,.044,.105,.026,.225,.012)
+  detail(box(boot,shirt,0,.088,.082,.056,.005,.031,.002))
   return (phase,stopped,using,seconds,pose)=>{
    const cycle=(phase+(side===1?.5:0))%1
    const stride=.64,half=cycle<.5

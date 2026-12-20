@@ -45,8 +45,8 @@ function render(){
 function tick(now){
  if(!playing)return
  if(!last)last=now
- if(now-last>32){
-  time=Math.min(shown.trips[visitor].seconds,time+Math.min(250,now-last)*Number(el('Speed').value)/1000)
+ if(lens==='map'?now-last>=15:stage.cinema.frameDue(now-last)){
+  time=Math.min(shown.trips[visitor].seconds,time+(now-last)*Number(el('Speed').value)/1000)
   last=now
   render()
  }
@@ -90,6 +90,7 @@ function view(next){
   }
  }
  lens=next
+ if(stage)stage.cinema.control.hidden=lens==='map'
  query('[data-view]').forEach(button=>press(button,button.dataset.view===lens))
  map.hidden=lens!=='map'
  scene.hidden=el('Lens').hidden=!map.hidden

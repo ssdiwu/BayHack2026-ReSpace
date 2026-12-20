@@ -7,12 +7,11 @@
 <main>
  <section id="stage" aria-label="实时三维展位">
   <canvas id="space" aria-label="RD 展位三维访客仿真"></canvas>
-  <aside class="contextRail" aria-label="场地上下文"><small>当前项目</small><strong>明基 RD 系列</strong><span>消费电子 / 开发者体验区</span><div><b>12 × 8 m</b><b>4 面开放</b></div><div><b>1,000</b><b>模拟访次</b></div><p>主品　RD280U<br>目标　正反都看<br>来源　本地规则仿真</p></aside>
   <svg id="measure" hidden aria-hidden="true"></svg>
   <div class="camera" aria-label="镜头选择">
    <button data-view="close">展桌</button><button data-view="product">新品特写</button><button data-view="3d">全场</button><button data-view="eye">访客视点</button>
   </div>
-  <div class="layers"><button id="quality" aria-pressed="false">电影模式</button><button id="zones" aria-pressed="false">可视方向</button><button id="heat" aria-pressed="false">热力</button></div>
+  <div class="layers"><button id="zones" aria-pressed="false">可视方向</button><button id="heat" aria-pressed="false">热力</button></div>
   <div id="legend" hidden></div>
   <div class="caption"><div><strong id="shotTitle">RD280U</strong><span id="shotNote"></span></div>
    <button id="hold" hidden>按住看原案</button><button id="skip" hidden>跳过回放</button>
@@ -62,18 +61,16 @@
    <p id="piCanvasNote" class="piCanvasNote">工具试排的副本位置将在这里预览</p>
   </section>
   <section class="piChat" aria-label="与 Pi 讨论摆放">
-   <div id="piProjectSummary" class="piProjectSummary">当前项目版本读取中…</div>
    <div id="piLog" class="piLog"></div>
    <div id="piResult" class="piResult" aria-live="polite"></div>
    <div id="piPlaces" class="piPlaces"></div>
    <div class="piExamples"><button type="button" data-prompt="正面至少保住 225 次">正面至少保住 225 次</button><button type="button" data-prompt="正面至少保住 229 次">正面至少保住 229 次</button></div>
    <form id="piForm"><label for="piQuestion">你想守住哪条条件？</label>
     <textarea id="piQuestion" rows="2" maxlength="300" required placeholder="例如：正面至少保住 225 次。仅比较原位和东西各半米。"></textarea>
-    <label for="piModel">本机模型</label><select id="piModel"><option value="magpie:group/glm-auto">喜鹊 · GLM 自动</option><option value="magpie:grok/grok-4.7@500k">喜鹊 · Grok 4.7</option><option value="magpie:grok/grok-4.7-build-fast@500k">喜鹊 · Grok 4.7 Fast</option><option value="magpie:group/mmx-auto" disabled>喜鹊 · MMX auto（本机未提供）</option><option value="pi:qwen3:0.6b">本机 Pi · Qwen3 0.6B</option></select>
     <button type="submit" id="piSend" class="primary" disabled>交给 Pi 试排</button></form>
    <p id="piStatus" class="muted" role="status"></p>
    <div class="acts"><button id="piCarry" class="primary" type="button" disabled>带入主工作台，重新计算后确认 →</button></div>
-   <details open><summary>查看实际模型调用与工具记录</summary><pre id="piEvidence" tabindex="0"></pre></details>
+   <details><summary>查看实际模型调用与工具记录</summary><pre id="piEvidence" tabindex="0"></pre></details>
    <p class="muted">只在本机试算副本，不改动正式桌位。带入后仍需人工确认；采用前可随时取消。若不使用助手，返回即可继续离线手动试排。</p>
   </section>
  </div>

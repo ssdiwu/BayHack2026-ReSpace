@@ -1,10 +1,10 @@
 import * as THREE from 'three'
+import {installCinema,finish,detail,contact} from '../../workbench/cinema.mjs'
 import {stationAt,point,products,fixtures,service,scenarioKey,sides,poseAt} from './engine.mjs'
 import {overlay} from './floor.mjs'
 import {makeVisitors,visibleGuests} from './visitors.mjs'
 import {buildStation,material,box,group,part} from './displays.mjs'
 import {panelCenter} from './specs.mjs'
-import {configureRenderer,physical} from './visuals.mjs'
 
 function label(parent,text,x,y,z,width,height,background){
  const art=document.createElement('canvas')
@@ -29,9 +29,9 @@ export function createStage(canvas,width=1440,height=960){
  const gl=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
  gl.setSize(width,height,false)
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,width/height,.035,100)
- const quality=configureRenderer(gl,scene,{background:'#dae2dd',environmentKey:'hall'});quality.setMode('decision')
+ scene.background=new THREE.Color('#dae2dd')
  const light=new THREE.DirectionalLight(0xfff1e1,2.16)
- light.position.set(-3,11,6)
+ light.position.set(-6,10,5)
  light.castShadow=true
  Object.assign(light.shadow.camera,{left:-9,right:9,top:9,bottom:-9})
  light.shadow.normalBias=.004
@@ -39,11 +39,14 @@ export function createStage(canvas,width=1440,height=960){
  light.shadow.mapSize.set(2048,2048)
  const edge=new THREE.DirectionalLight(0xd6e8ff,1.25)
  edge.position.set(3,3,-4)
- const fill=new THREE.DirectionalLight(0xd2e6ff,.52)
- fill.position.set(-5,5,-6)
- scene.add(light,edge,fill,new THREE.HemisphereLight(0xfffaf0,0xb7b3a8,1.25))
- const dark=material('#16473f'),walnut=material('#9d6746')
- box(scene,physical('#d8cebc',{roughness:.82,clearcoat:.08}),0,-.11,0,12,.2,8,.04)
+ scene.add(light,edge,new THREE.HemisphereLight(0xfffaf0,0xb7b3a8,1.25))
+ const cinema=installCinema(gl,scene,camera)
+ const toolbar=canvas.closest('.piView')??canvas.parentElement?.querySelector('.camera')??canvas.closest('.simstage')?.querySelector('.labbar')??canvas.parentElement?.querySelector('nav')
+ toolbar?.append(cinema.control)
+ const dark=material('#16473f'),walnut=finish('wood','#9d6746')
+ const strip=new THREE.MeshBasicMaterial({color:0xffe6c6})
+ const floor=finish('stone','#d8cebc')
+ box(scene,floor,0,-.11,0,12,.2,8,.04)
  const grid=new THREE.GridHelper(12,12,'#ada89b','#bcb4a8')
  grid.scale.z=2/3
  grid.position.y=.002
@@ -78,6 +81,7 @@ export function createStage(canvas,width=1440,height=960){
    const length=wall%2?8:12,offset=wall%2?6:4
    box(back,'#efe6d5',0,1.49,-offset-.08,length,3,.16)
    box(back,dark,0,1.47,-offset+.03,5,2.94,.06)
+   for(const level of [.09,2.84])detail(box(back,strip,0,level,-offset+.064,4.94,.019,.008))
    for(let index=0;index<8;index++)for(const sign of [-1,1])
     box(back,walnut,sign*(2.65+index*.16),1.47,-offset+.035,.046,2.94,.07)
    label(back,'BenQ   /   RD SERIES',0,1.87,-offset+.075,4.7,.76,'#123e36')
@@ -85,6 +89,7 @@ export function createStage(canvas,width=1440,height=960){
   for(const [cx,cz,extent,depth] of fixtures(data.env)){
    const high=depth===32?1.65:.83
    box(shell,depth===32?walnut:dark,cx/4-6,high/2,cz/4-4,extent/4,high,depth/4,.015)
+   contact(shell,cx/4-6,0,cz/4-4,extent/4,depth/4)
   }
   const [sx,sz]=service(data.env)
   label(shell,'服 务 点',sx/4-6,.02,sz/4-4,1.04,.3,'#164e42').rotation.x=-Math.PI/2
@@ -115,6 +120,7 @@ export function createStage(canvas,width=1440,height=960){
  const line=new THREE.MeshBasicMaterial({color:'#07534b'})
  function render(data,index,seconds,which='3d',options={}){
   const cam=options.camera||camera
+  cinema.neutral(!!cam.isOrthographicCamera)
   const {heat='traffic',cones=true,side=-1,solo=false,lines=true}=options
   build(data)
   const trip=data.trips[index],pose=poseAt(trip,seconds)
@@ -166,8 +172,8 @@ export function createStage(canvas,width=1440,height=960){
    else cam.lookAt(x+pose.dx/4,1.55-Math.hypot(pose.dx,pose.dy)*.064,z+pose.dy/4)
   }else if(which==='product'){
    const center=stations[0].root.position
-   cam.fov=38
-   cam.position.set(center.x+.44,1.53,center.z+1.42)
+   cam.fov=30
+   cam.position.set(center.x+.4,1.46,center.z+1.78)
    cam.lookAt(center.x,1.18,center.z)
   }else if(which==='close'){
    const center=stations[0].root.position
@@ -190,7 +196,6 @@ export function createStage(canvas,width=1440,height=960){
   gl.render(scene,cam)
   return {count,pose}
  }
- Object.assign(render,{scene,camera,renderer:gl,stations})
- render.setQuality=quality.setMode
+ Object.assign(render,{scene,camera,renderer:gl,stations,cinema})
  return render
 }

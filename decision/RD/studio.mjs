@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {finish,detail} from '../../workbench/cinema.mjs'
 import {createStage} from './walk.mjs'
 import {box,part,material,canvasMat,group} from './displays.mjs'
 import {installDrive} from './rig.mjs'
@@ -10,7 +11,8 @@ function pavilion(scene){
  const hall=group(scene)
  const surface=material('#a7a59c',.81)
  box(hall,surface,0,-.29,0,48,.32,46)
- const wood=material('#986a46',.56)
+ const wood=finish('wood','#986a46')
+ const trim=finish('steel','#868884')
  const graphite=material('#19423e',.58,.12)
  const light=new THREE.MeshBasicMaterial({color:'#fff4db'})
  const banner=canvasMat('studio-sign',2048,560,paint=>{
@@ -35,7 +37,8 @@ function pavilion(scene){
    box(rear,light,offset,.17,.365,6.88,.023,.03)
   }
   for(let column=-4;column<=4;column++){
-   box(hall,'#444846',side*10,2.5,column*2.4,.55,5.3,2.31)
+   box(hall,trim,side*10,2.5,column*2.4,.55,5.3,2.31)
+   for(const edge of [-1,1])detail(box(hall,graphite,side*9.68,2.5,column*2.4+edge*1.1,.08,5.3,.09))
    box(hall,light,side*9.7,2.5,column*2.4,.035,5.2,.05)
   }
   for(const offset of [-4.8,4.8]){
@@ -65,9 +68,9 @@ export function createStudio(canvas){
  stage.stations[0].root.add(ghost)
  const ghostModel=ghost.children[1]
  const setSize=()=>{
-  const ratio=Math.min(devicePixelRatio||1,1.6,2048/Math.max(1,canvas.clientWidth))
-  stage.renderer.setSize(Math.max(1,Math.round(canvas.clientWidth*ratio)),Math.max(1,Math.round(canvas.clientHeight*ratio)),false)
-  stage.camera.aspect=canvas.width/canvas.height
+  const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight)
+  stage.renderer.setSize(width,height,false)
+  stage.camera.aspect=width/height
  }
  let lastParallel=null
  function draw(data,state,drive,previous,fade){
@@ -92,11 +95,12 @@ export function createStudio(canvas){
    }
    const center=stations[0].root.position
    const close=mode==='product'
-   camera.fov=close?36:40
-   const distance=Math.max(1,1.35/camera.aspect)
-   const slide=close?.18:1.34
-   camera.position.set(center.x+slide*distance,close?1.47:1.94,center.z+(close?1.53:3.27)*distance)
-   camera.lookAt(center.x+(close?0:.12),close?1.18:1.025,center.z)
+   // 近景收窄视角，避免支架与屏体比例被广角拉伸；不随方案角度追拍。
+   camera.fov=close?29:38
+   const distance=Math.max(1,1.18/camera.aspect)
+   const slide=close?.36:1.23
+   camera.position.set(center.x+slide*distance,close?1.42:1.78,center.z+(close?1.76:3.18)*distance)
+   camera.lookAt(center.x+(close?0:.12),close?1.17:1.025,center.z)
   }
   const filter=entry=>{
    if(mode!=='close')return true
@@ -141,5 +145,5 @@ export function createStudio(canvas){
   }
   stage(data,0,0,'3d',{camera:overhead,frame,arrange,heat:'none',cones:false,lines:false,labels:false,filter:()=>false})
  }
- return {draw,setSize,edit,setQuality:stage.setQuality}
+ return {draw,setSize,edit,cinema:stage.cinema}
 }

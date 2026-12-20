@@ -2,7 +2,6 @@ import {galleryStage} from './ceramics.mjs'
 import {initialGallery,galleryItems,galleryHeights,galleryEye,galleryGoals,gallerySlotNames,gallerySlots,gallerySizes,validateGallery,runGallery,rankGallery,witness} from './gallery.mjs'
 import {galleryDocument,galleryEvidence,measures,titleOf} from './gallery-report.mjs'
 import {cardinal,facing} from './placement.mjs'
-import {galleryVersion} from '../assistant/gallery.mjs'
 
 const get=id=>document.getElementById(id)
 const fmt=value=>value.toFixed(2)
@@ -28,7 +27,7 @@ export function installProjects(rd){
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
  const message=text=>get('teaMessage').textContent=text
  const current=()=>result?.candidates[holding?0:selected]?.setup??setup
- let stage,setup=initialGallery(),result,selected=0,holding=false,id='',undo=null,active=false,qualityMode='decision'
+ let stage,setup=initialGallery(),result,selected=0,holding=false,id='',undo=null,active=false
  const state={view:'detail',stamp:20.11,visitor:20,zone:false,traffic:false,playing:false}
  let last=0,frame=0
  const play=enabled=>{
@@ -53,8 +52,8 @@ export function installProjects(rd){
  }
  function tick(now){
   if(!active)return
-  if(state.playing&&now-last>36){
-   state.stamp=(state.stamp+Math.min(.2,(now-last)/1000))%Number(get('teaTime').max)
+  if(state.playing&&stage?.cinema.frameDue(now-last)){
+   state.stamp=(state.stamp+(now-last)/1000)%Number(get('teaTime').max)
    last=now;draw()
   }
   frame=requestAnimationFrame(tick)
@@ -224,7 +223,6 @@ export function installProjects(rd){
   if(state.view==='detail')play(false)
   draw()
  })
- get('teaQuality').onclick=()=>{qualityMode=stage.setQuality(qualityMode==='cinematic'?'decision':'cinematic');tea.classList.toggle('filmMode',qualityMode==='cinematic');get('teaQuality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';get('teaQuality').setAttribute('aria-pressed',String(qualityMode==='cinematic'))}
  for(const [key,name] of [['teaZone','zone'],['teaHeat','traffic']])get(key).onclick=()=>{state[name]=!state[name];state.view='hall';draw()}
  const hold=get('teaHold')
  const compare=active=>{if(active===holding)return;holding=active;play(false);draw()}
@@ -259,5 +257,5 @@ export function installProjects(rd){
  state.view='hall'
  open(hub)
  display.classList.remove('preparing');tea.classList.remove('preparing')
- return {open,readGallery(){return {setup:structuredClone(setup),version:galleryVersion(setup)}},adoptGallery(next){change(structuredClone(next));message('茶器 Agent 候选已带入主工作台，请重新试排后确认。')}}
+ return {open}
 }

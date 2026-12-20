@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {finish,contact,detail} from '../../workbench/cinema.mjs'
 import {RoundedBoxGeometry} from '../../workbench/vendor/addons/geometries/RoundedBoxGeometry.js'
 import {catalog,deskHeight,tableSize,radians,validAngle,screenOffset,activeWidth} from './specs.mjs'
 
@@ -329,7 +330,7 @@ export function buildMonitor(index=0,angle=0){
  head.name='屏体'
  const {width,body,depth}=spec
  const baseWidth=spec.halo?.276:.236
- const alloy=material(spec.halo?'#a4a2a0':'#535352',.38,.31)
+ const alloy=finish('steel',spec.halo?'#bcbab8':'#777774')
  const baseZ=.07885-depth/2
  const slab=new RoundedBoxGeometry(baseWidth,.022,depth,6,.010)
  slab.scale(1,.42,1)
@@ -364,6 +365,8 @@ export function buildMonitor(index=0,angle=0){
  box(head,foot,0,0,-.0007,width-.004,body-.004,.002,.0009)
  const active=activeWidth[index]
  face(head,displayArt(index),0,body/2-.00711-active/spec.ratio/2,.00044,active,active/spec.ratio).name='显示面'
+ const glass=new THREE.MeshPhysicalMaterial({color:0x10151b,transparent:true,opacity:.18,roughness:.19,clearcoat:1,clearcoatRoughness:.11,depthWrite:false})
+ detail(face(head,glass,0,body/2-.00711-active/spec.ratio/2,.00052,active,active/spec.ratio))
  controls(head,spec,-body/2)
  const setHalo=casing(head,spec,index)
  setHalo(false)
@@ -384,16 +387,18 @@ export function buildStation(index=0,angle=0){
  root.name=name+' 展位'
  table.name='固定展桌'
  const [width,depth]=tableSize
- const edge=material('#b18c62',.33,.31)
- const wood=material('#b68c63')
+ const edge=finish('steel','#c9a67d')
+ const wood=finish('wood','#b68c63')
  const dark=material('#163b38',.43,.29)
- const ivory=material('#c8c3b7',.72)
+ const ivory=finish('stone','#ded9cd')
+ contact(table,0,0,0,width-.13,depth-.105)
  box(table,dark,0,.033,0,width-.13,.066,depth-.105,.025)
  box(table,ivory,0,.435,0,width-.06,.775,depth-.06,.029)
  box(table,dark,0,.448,depth/2-.027,width-.12,.7,.018,.009)
  for(let bar=0;bar<24;bar++)box(table,wood,-.566+bar*.016,.45,depth/2-.015,.01,.68,.015,.004)
  box(table,edge,0,.83,0,width-.038,.021,depth-.034,.008)
  box(table,ivory,0,deskHeight-.021,0,width,.042,depth,.014)
+ detail(box(table,new THREE.MeshBasicMaterial({color:0xffe6c6}),0,.822,depth/2-.016,width-.078,.005,.004))
  face(table,stamp(name,'#143c38'),.185,.446,depth/2-.016,.663,.10)
  const monitor=buildMonitor(index,angle)
  root.add(monitor.root)

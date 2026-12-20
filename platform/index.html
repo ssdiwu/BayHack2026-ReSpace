@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ReSpace 易场 · 空间决策工作站</title>
+<link rel="stylesheet" href="/platform/app.css"><link rel="stylesheet" href="/platform/office.css"><link rel="stylesheet" href="/platform/analytics.css">
+<script type="importmap">{"imports":{"three":"/workbench/vendor/three.module.min.js"}}</script></head>
+<body>
+<header id="mast">
+ <button class="logo" data-page="projects" title="项目中心"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 1 31 9 16 17 1 9Zm0 4L9 9l7 4 7-4zM1 12l13 7v12L1 24zm17 7 13-7v5l-8 4v3l8-4v4l-13 7Z" fill-rule="evenodd"/></svg>ReSpace</button>
+ <button id="project" data-page="projects">项目中心</button><small id="version"></small>
+ <nav id="pages" aria-label="工作空间"><button data-page="edit">空间编辑</button><button data-page="analysis">仿真分析</button><button data-page="board">孪生大屏</button><button data-page="delivery">决策交付</button></nav>
+ <button id="basis" data-icon="archive">数据依据</button><button id="save" data-icon="save">保存</button><button id="run" data-icon="play">运行仿真</button>
+</header>
+<main id="desk">
+ <nav id="rail" aria-label="工具"><button data-page="projects" data-icon="folder">项目</button><button data-tool="tree" data-icon="layers">场景</button><button data-tool="library" data-icon="cube">物料</button><button data-tool="venue" data-icon="building">场馆</button><button data-page="assets" data-icon="archive">资产</button><button data-tool="calibrate" data-icon="pulse">校准</button><button data-page="logs" data-icon="clock">日志</button><button data-tool="help" data-icon="help">帮助</button></nav>
+ <aside id="tree" class="pane"></aside><aside id="board" class="pane" hidden></aside>
+ <section id="stage" aria-label="三维孪生视图">
+  <div id="tools"><select id="environment" aria-label="会展环境"><option value="indoor">室内</option><option value="outdoor">室外</option></select><button data-view="inside">入馆</button><button data-view="overview">剖视</button><button data-view="plan">俯视</button><button data-view="detail">聚焦</button><button data-view="tour">漫游</button><i></i><button id="undo" data-icon="undo" aria-label="撤销" title="撤销 Ctrl+Z"></button><button id="redo" data-icon="redo" aria-label="重做" title="重做 Ctrl+Y"></button><button id="rotate" data-icon="rotate" aria-label="转向" title="旋转 90°"></button><button id="snap" data-icon="grid" aria-pressed="true" aria-label="吸附" title="0.1 m 吸附"></button><select id="quality" aria-label="渲染画质"><option value="cinema">电影画质</option><option value="smooth">流畅画质</option></select><button id="expand" data-icon="expand" aria-label="切换展示模式" title="切换展示模式"></button></div>
+  <div id="viewport"><canvas id="world" aria-label="商业空间，拖动物件移动，拖动空地环绕，滚轮缩放"></canvas><div id="loading" role="status">正在构建场馆…</div>
+  <div id="overlays"><button data-layer="solid">实景</button><button data-layer="heat">热力</button><button data-layer="paths">动线</button><button data-layer="sight">视域</button></div>
+  <button id="drawer" data-icon="sliders">属性</button><output id="caption"></output><button id="restore" hidden>返回原案</button></div>
+  <div id="timebar"><button id="play" aria-label="播放"></button><output id="stamp">00:00</output><input type="range" id="clock" min="0" max="60" step="0.1" value="14" aria-label="路径演示进度"><span>01:00</span><button id="speed">1×</button></div>
+ </section>
+ <aside id="inspector" class="pane"></aside>
+ <section id="indicators" aria-label="本轮仿真摘要"></section>
+ <footer id="statusbar"><span id="status"></span><span id="hint"></span><span id="performance"></span></footer>
+</main>
+<main id="officeHost" hidden></main><dialog id="modal" aria-labelledby="heading"><header><h2 id="heading"></h2><button id="close" aria-label="关闭" data-icon="close"></button></header><section id="body"></section></dialog>
+<output id="notice" role="status" hidden></output>
+<script type="module" src="/platform/app.mjs"></script></body></html>

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {installCinema,finish,detail} from './cinema.mjs'
 import {OrbitControls} from './vendor/addons/controls/OrbitControls.js'
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js'
 import {RoundedBoxGeometry} from './vendor/addons/geometries/RoundedBoxGeometry.js'
@@ -7,49 +8,14 @@ import {lens,target} from './data.js'
 import {lounge,sofa,texture,walnut,contact} from './atelier.js'
 
 const canvas=document.querySelector('canvas')
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
-renderer.setPixelRatio(Math.min(devicePixelRatio,2))
-renderer.outputColorSpace=THREE.SRGBColorSpace
-renderer.toneMapping=THREE.ACESFilmicToneMapping
-renderer.toneMappingExposure=1.08
-renderer.shadowMap.enabled=true
-renderer.shadowMap.type=THREE.PCFSoftShadowMap
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+const alloy=finish('steel','#6e7775'),tile=finish('stone','#837a70')
+const oak=finish('wood','#dcb589'),rug=finish('fabric','#e8d8b8')
+const dayPane=new THREE.MeshPhysicalMaterial({color:0xb8dbef,roughness:.16,clearcoat:.76,emissive:0xd9f4ff,emissiveIntensity:1.04})
 let pair=null
 const portrait=()=>canvas.clientWidth<canvas.clientHeight*.96
 export const aspect=()=>canvas.clientWidth/Math.max(canvas.clientHeight,1)*(pair?(portrait()?2:.5):1)
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(lens.fov,aspect(),lens.near,lens.far)
-scene.background=new THREE.Color('#dce5e1')
-scene.fog=new THREE.FogExp2('#dce5e1',.014)
-function environment() {
-  const art=document.createElement('canvas')
-  art.width=1024
-  art.height=512
-  const ctx=art.getContext('2d')
-  const sky=ctx.createLinearGradient(0,0,0,art.height)
-  sky.addColorStop(0,'#9fb9c1')
-  sky.addColorStop(.38,'#d7ded9')
-  sky.addColorStop(.72,'#eee8da')
-  sky.addColorStop(1,'#7d8b82')
-  ctx.fillStyle=sky
-  ctx.fillRect(0,0,art.width,art.height)
-  for(const [x,y,r,color] of [[180,120,170,'rgba(255,244,218,.9)'],[820,156,140,'rgba(255,212,160,.58)'],[518,390,220,'rgba(255,255,255,.3)']]) {
-    const glow=ctx.createRadialGradient(x,y,0,x,y,r)
-    glow.addColorStop(0,color)
-    glow.addColorStop(1,'rgba(255,255,255,0)')
-    ctx.fillStyle=glow
-    ctx.fillRect(x-r,y-r,r*2,r*2)
-  }
-  const source=new THREE.CanvasTexture(art)
-  source.mapping=THREE.EquirectangularReflectionMapping
-  source.colorSpace=THREE.SRGBColorSpace
-  const pmrem=new THREE.PMREMGenerator(renderer)
-  pmrem.compileEquirectangularShader()
-  const result=pmrem.fromEquirectangular(source).texture
-  source.dispose()
-  pmrem.dispose()
-  return result
-}
-scene.environment=environment()
 const controls=new OrbitControls(camera,canvas)
 controls.maxPolarAngle=1.51
 controls.maxDistance=32
@@ -86,7 +52,12 @@ new ResizeObserver(()=>{
 const models=new Map(), cache=new Map()
 function officeChair() {
   const model=new THREE.Group()
-  const frame='#263c39',fabric='#428567'
+  const frame='#263c39',fabric=finish('fabric','#428567')
+  for(const side of [-1,1]){
+    detail(box(model,side*.233,.46,.033,.005,.006,.382,alloy,.002))
+    detail(box(model,side*.202,.825,-.205,.005,.53,.005,'#8ab399',.002)).rotation.x=-.11
+    detail(box(model,side*.29,.637,0,.025,.02,.28,alloy,.009))
+  }
   box(model,0,.46,0,.55,.10,.52,fabric,.047)
   box(model,0,.83,-.25,.51,.62,.085,fabric,.04).rotation.x=-.11
   box(model,0,.59,-.28,.08,.38,.055,frame,.02)
@@ -105,8 +76,18 @@ function officeChair() {
   return model
 }
 const localChair=new URLSearchParams(location.search).get('chair')==='local'
-const chair=localChair?(await new GLTFLoader().loadAsync('./assets/chair-02-hybrid.glb')).scene:officeChair()
-if(localChair)document.getElementById('chairSource').textContent='本机实拍模型，人工修正椅身并重建底座'
+let chair
+if(localChair){
+  const source=document.getElementById('chairSource')
+  try{
+    const model=(await new GLTFLoader().loadAsync('./assets/chair-02-hybrid.glb')).scene
+    const extent=new THREE.Box3().setFromObject(model).getSize(vector())
+    if(!extent.toArray().every(n=>Number.isFinite(n)&&n>0))throw RangeError('空模型')
+    chair=model
+    source.textContent='本机实拍模型，人工修正椅身并重建底座'
+  }catch{source.textContent='本机模型不可用，已改用程序生成的绿椅'}
+}
+chair??=officeChair()
 const bounds=new THREE.Box3().setFromObject(chair), center=bounds.getCenter(vector())
 chair.position.set(-center.x,-bounds.min.y,-center.z)
 const unit=new THREE.Group()
@@ -131,22 +112,10 @@ spotlight.shadow.mapSize.set(1536,1536)
 spotlight.shadow.normalBias=.002
 spotlight.shadow.bias=-.00005
 spotlight.shadow.camera.near=.18
-const fill=new THREE.DirectionalLight(0xcfe8ff,.62)
-fill.position.set(4,5,-7)
-const practical=new THREE.PointLight(0xffb76d,8,7,2)
-practical.position.set(-1.7,2.5,-1.8)
-let cinematic=true
-scene.add(sun,ambient,edge,spotlight,spotlight.target,fill,practical,floor,cable,ghosts)
-function animateAtmosphere(time) {
-  if(cinematic) {
-    const pulse=Math.sin(time*.00115)*.16
-    practical.intensity=8+pulse
-    edge.intensity=2.1+pulse*.18
-    render()
-  }
-  requestAnimationFrame(animateAtmosphere)
-}
-requestAnimationFrame(animateAtmosphere)
+scene.add(sun,ambient,edge,spotlight,spotlight.target,floor,cable,ghosts)
+scene.background=new THREE.Color('#e5e9e4')
+const cinema=installCinema(renderer,scene,camera,render)
+document.querySelector('.bar').append(cinema.control)
 function box(parent,x,y,z,width,height,depth,color,radius=0) {
   const key=radius?[width,height,depth,radius].join():'unit-box'
   if (!cache.has(key)) cache.set(key,radius?new RoundedBoxGeometry(width,height,depth,3,radius):new THREE.BoxGeometry())
@@ -218,9 +187,6 @@ const stoneMap=texture(1024,512,(ctx,width,height)=>{
   }
 })
 const limestone=new THREE.MeshStandardMaterial({map:stoneMap,bumpMap:stoneMap,bumpScale:.0015,roughness:.63})
-const wallMaterial=new THREE.MeshPhysicalMaterial({color:0xe6e3db,roughness:.78,clearcoat:.08,clearcoatRoughness:.65})
-const ceilingMaterial=new THREE.MeshPhysicalMaterial({color:0x202b2a,roughness:.58,metalness:.12})
-const ledMaterial=new THREE.MeshStandardMaterial({color:0xffd6ad,emissive:0xff9a5b,emissiveIntensity:2.4,roughness:.24})
 function drum(parent,radius,height,level,material) {
   const key=`drum${radius},${height}`
   if(!cache.has(key))cache.set(key,new THREE.CylinderGeometry(radius,radius,height,128))
@@ -240,7 +206,7 @@ function make(item) {
     drum(root,.73,.052,.964,limestone)
     for(let index=0;index<108;index++) {
       const angle=index*Math.PI/54
-      box(root,.677*Math.sin(angle),.485,.677*Math.cos(angle),.021,.867,.019,walnut,.006).rotation.y=angle
+      detail(box(root,.677*Math.sin(angle),.485,.677*Math.cos(angle),.021,.867,.019,walnut,.006)).rotation.y=angle
     }
     lounge(root,target.y1,.32)
   } else if(type==='crescent'||type==='armchair') {
@@ -251,8 +217,13 @@ function make(item) {
     if (item.row!=null) model.rotation.y=Math.PI
     root.add(model)
   } else if (type==='lightbox'||type==='screen') {
-    box(root,0,h/2,0,w,h,d,dark)
-    box(root,0,h/2,d/2+.005,w,h,.01,type==='screen'?screen:brand)
+    box(root,0,h/2,0,w,h,d-.012,alloy,.009)
+    box(root,0,h/2,d/2-.003,w-.014,h-.014,.004,type==='screen'?screen:brand)
+    for(const side of [-1,1]){
+      detail(box(root,side*(w/2-.012),h/2,d/2-.002,.009,h-.02,.004,glow))
+      detail(box(root,0,h/2+side*(h/2-.012),d/2-.002,w-.02,.009,.004,glow))
+    }
+    if(type==='lightbox')detail(box(root,0,h/2,-d/2+.001,w-.02,h-.02,.002,brand)).rotation.y=Math.PI
   } else if (type==='sofa') {
     sofa(root)
   } else if(type==='plant') {
@@ -264,7 +235,7 @@ function make(item) {
     }
   } else if(type==='coffee-table') {
     if(!cache.has('round-top'))cache.set('round-top',new THREE.CylinderGeometry(w/2,w/2,.07,48))
-    if(!cache.has(timber))cache.set(timber,new THREE.MeshStandardMaterial({color:timber}))
+    if(!cache.has(timber))cache.set(timber,finish('wood',timber))
     const top=new THREE.Mesh(cache.get('round-top'),cache.get(timber))
     top.position.y=h-.035
     root.add(top)
@@ -274,7 +245,7 @@ function make(item) {
     if(type==='counter') box(root,0,(h-.1)/2,0,w-.08,h-.1,d-.08,'#2e6b60',.035)
     else for(const side of [-1,1]) box(root,side*(w/2-.07),(h-.1)/2,0,.08,h-.1,d-.05,dark)
   }
-  root.traverse(part=>{if(part.isMesh&&!part.userData.shade) part.castShadow=part.receiveShadow=true})
+  root.traverse(part=>{if(part.isMesh&&!part.userData.shade&&part.layers.isEnabled(0)) part.castShadow=part.receiveShadow=true})
   if(type!=='screen')contact(root,0,.013,0,w*1.52,d*1.48,.62)
   root.userData={id:item.id,type}
   return root
@@ -282,24 +253,27 @@ function make(item) {
 export function build(venue) {
   floor.clear()
   const {width,depth,height,aisle}=venue
-  ambient.intensity=aisle?1.02:1.65
-  edge.intensity=aisle?2.1:.6
+  ambient.intensity=aisle?.78:1.04
+  edge.intensity=aisle?1.38:.6
   spotlight.visible=!!aisle
-  box(floor,0,-.105,0,width,.21,depth,aisle?'#615c55':'#dcb589',.05)
-  box(floor,0,height/2,-depth/2-.08,width,height,.16,wallMaterial)
-  box(floor,-width/2-.08,height/2,0,.16,height,depth,wallMaterial)
-  box(floor,0,height+.04,0,width,.08,depth,ceilingMaterial)
-  box(floor,0,height-.12,-depth/2+.12,width-.42,.035,.08,ledMaterial,.018)
-  box(floor,-width/2+.12,height-.12,0,.08,.035,depth-.42,ledMaterial,.018)
+  sun.position.set(...(aisle?[-4,7,3]:[4,6,-3]))
+  box(floor,0,-.105,0,width,.21,depth,aisle?tile:oak,.05)
+  box(floor,0,height/2,-depth/2-.08,width,height,.16,'#e9e5da')
+  box(floor,-width/2-.08,height/2,0,.16,height,depth,'#e4e2d8')
   if(aisle) {
     for(let index=-width/2+1;index<width/2;index++) box(floor,index,.001,0,.008,.002,depth,'#bcbcb1')
     for(let index=-depth/2+1;index<depth/2;index++) box(floor,0,.001,index,width,.002,.008,'#bcbcb1')
     box(floor,0,.005,(aisle.z1+aisle.z2)/2,aisle.x2-aisle.x1,.007,aisle.z2-aisle.z1,'#99bbae')
     for(const side of [-1,1]) for(let index=0;index<7;index++) box(floor,side*(3.35+.14*index),height/2,-depth/2+.06,.07,height,.12,'#b38460')
   } else {
-    box(floor,0,.008,0,3.8,.015,2.9,'#e8d8b8',.01)
-    box(floor,1.95,1.8,-depth/2+.03,2,1.8,.045,new THREE.MeshPhysicalMaterial({color:0x9ebfba,roughness:.55,clearcoat:.2}))
-    for(const pos of [.95,1.95,2.95]) box(floor,pos,1.8,-depth/2+.07,.06,1.9,.08,walnut)
+    box(floor,0,.008,0,3.8,.015,2.9,rug,.01)
+    const back=-depth/2
+    box(floor,1.95,1.8,back+.03,2,1.8,.045,dayPane)
+    for(const pos of [.95,1.95,2.95]) box(floor,pos,1.8,back+.07,.06,1.9,.08,'#fff1de')
+    for(const y of [.89,2.18,2.71])detail(box(floor,1.95,y,back+.085,2.08,.055,.14,'#fff1de'))
+    for(let i=0;i<14;i++)detail(box(floor,1.95,2.68-i*.05,back+.13,2.04,.014,.078,oak)).rotation.x=.38
+    for(const x of [1.32,2.58])detail(box(floor,x,2.26,back+.178,.004,.88,.006,brass))
+    for(const side of [-1,1])detail(box(floor,0,.017,side*1.37,3.68,.002,.025,walnut))
   }
 }
 const marker=new THREE.Box3Helper(new THREE.Box3(),0x00886c)
@@ -426,13 +400,5 @@ export function walk(forward,side,venue) {
 }
 export function setEyeHeight(height) {
   camera.position.y=eye(height,false)
-  render()
-}
-export function setCinematic(enabled) {
-  cinematic=enabled
-  renderer.toneMappingExposure=enabled?1.08:.96
-  scene.fog.density=enabled?.014:0
-  practical.intensity=enabled?8:3.5
-  fill.intensity=enabled?.62:.35
   render()
 }
