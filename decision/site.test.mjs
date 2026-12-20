@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint,pointInSite,selectionData} from './RD/site.mjs'
+import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint,pointInSite,selectionData,aim} from './RD/site.mjs'
 import {siteHandoff,siteHandoffHtml} from './RD/site-handoff.mjs'
 import {ceramicCase} from './RD/tile-case.mjs'
 
@@ -215,6 +215,18 @@ test('矩形占地跨过 L 或 U 缺口时完整相交检查会拒绝',()=>{
  assert.throws(()=>validateSite(l,true),/青屏 超出场地/)
  const touching=structuredClone(site);touching.items[2]={...touching.items[2],east:5,south:2.6,width:1.8,depth:.8}
  assert.doesNotThrow(()=>validateSite(touching,true))
+})
+test('动态姿态保持连续角度，投影占地和重点面法线不四舍五入',()=>{
+ const site=blindSite(),item=site.items[1],angled={...item,turn:30}
+ const area=footprint(site,angled)
+ assert.ok(Math.abs(area.width-(item.width*Math.cos(Math.PI/6)+item.depth*.5))<1e-9)
+ assert.ok(Math.abs(area.depth-(item.width*.5+item.depth*Math.cos(Math.PI/6)))<1e-9)
+ const pointed=aim(site,angled)
+ assert.ok(Math.abs(pointed.normal[0]-.5)<1e-9)
+ assert.ok(Math.abs(pointed.normal[1]-Math.cos(Math.PI/6))<1e-9)
+ item.presentation={mode:'turn',direction:1,initial:30,period:60}
+ const result=studySite(site),angles=result.rows[0].metrics.counts[item.id].witnesses.filter(Boolean).map(row=>row.state.angle).filter(Number.isFinite)
+ assert.ok(angles.some(angle=>angle!==0&&angle!==90&&angle!==180&&angle!==270))
 })
 test('往复展示进入时间采样并与固定对照比较',()=>{
  const site=blindSite()

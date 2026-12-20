@@ -57,7 +57,7 @@ export function presentationOf(item){
 }
 export const surface= (site,item)=>itemBy(site,item.parent)?.height??0
 export function footprint(site,item){
- const width=item.turn%180?item.depth:item.width,depth=item.turn%180?item.width:item.depth
+ const angle=(Number(item.turn)||0)*Math.PI/180,cos=Math.abs(Math.cos(angle)),sin=Math.abs(Math.sin(angle)),width=item.width*cos+item.depth*sin,depth=item.width*sin+item.depth*cos
  const left=rounded(item.east-width/2),right=rounded(item.east+width/2)
  const top=rounded(item.south-depth/2),bottom=rounded(item.south+depth/2)
  return {width,depth,left,right,top,bottom,margins:[top,rounded(site.width-right),rounded(site.depth-bottom),left]}
@@ -240,7 +240,8 @@ function routeField(site,grid,batch){
 }
 export function aim(site,item){
  const angle=effectiveFace(item)*Math.PI/180
- const normal=[Math.round(Math.sin(angle)),Math.round(Math.cos(angle))]
+ const normal=[Math.sin(angle),Math.cos(angle)],length=Math.hypot(...normal)
+ normal[0]/=length;normal[1]/=length
  const distance=(item.face%180?item.width:item.depth)/2
  return {point:[item.east+normal[0]*distance,surface(site,item)+item.height/2,item.south+normal[1]*distance],normal}
 }
@@ -266,7 +267,7 @@ function dynamicSite(site,product,time){
   return {...site,items:site.items.map(item=>item.id===product.id?next:item)}
  }
  if(strategy.mode==='pingpong'){
-  const next={...product,turn:Math.round(angleAt(strategy,time)/90)*90%360}
+  const next={...product,turn:angleAt(strategy,time)}
   return {...site,items:site.items.map(item=>item.id===product.id?next:item)}
  }
  if(strategy.mode==='lift'){
