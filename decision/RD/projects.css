@@ -25,6 +25,7 @@
 #rdApp.filmMode main,#teaApp.filmMode main,#blankApp.filmMode main{grid-template-columns:1fr}
 #rdApp.filmMode aside,#teaApp.filmMode aside,#blankApp.filmMode aside{display:none}
 #rdApp.filmMode .contextRail,#teaApp.filmMode .contextRail,#blankApp.filmMode .contextRail{display:none}
+#blankApp.filmMode .sceneLegend,#blankApp.filmMode #blankTraffic,#blankApp.filmMode #blankPeople{display:none}
 #rdApp.filmMode #zones,#rdApp.filmMode #heat,#teaApp.filmMode #teaZone,#teaApp.filmMode #teaHeat{display:none}
 #rdApp.filmMode .transport,#teaApp.filmMode .transport{opacity:0;pointer-events:none;transition:opacity .3s ease}
 #rdApp.filmMode .transport:hover,#teaApp.filmMode .transport:hover{opacity:1;pointer-events:auto}
@@ -47,6 +48,7 @@
 #blankStage .layers{top:20px;right:20px}
 #blankStage .blankTransport{bottom:18px;left:20px;right:20px}
 #blankTimelineNote{font-size:13px;color:var(--dim);white-space:nowrap}
+#blankStage .sceneLegend{position:absolute;z-index:4;left:20px;bottom:82px;padding:7px 10px;border:1px solid #35594f;border-radius:7px;background:#102521d9;color:#b8d3c9;font-size:11px;box-shadow:0 8px 20px #0005}
 #blankStage .selectionCard{position:absolute;z-index:5;right:20px;top:84px;width:230px;padding:12px 13px;border:1px solid #4e8d78;border-radius:10px;background:#0d2521e8;color:#d9eee7;box-shadow:0 12px 28px #0007;backdrop-filter:blur(10px);font-size:12px;line-height:1.45}
 #blankStage .selectionCard[hidden]{display:none}
 #blankStage .selectionCard small,#blankStage .selectionCard span{display:block;color:#9bbeb2}

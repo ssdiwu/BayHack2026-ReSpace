@@ -232,3 +232,10 @@ test('选中物料卡片复用真实尺寸、承载和四边距数据',()=>{
  assert.deepEqual(selected.area.margins,[1.775,6.675,3.775,1.675])
  assert.equal(selectionData(site,'missing'),null)
 })
+test('室内环境人物和动线复用同一批仿真路线与地面格网',()=>{
+ const result=studySite(blindSite()),row=result.rows[0]
+ assert.equal(row.routes.length,1000)
+ assert.ok(row.routes.some(route=>route.length>1))
+ assert.ok(result.grid.positions.length>100)
+ assert.ok(row.routes.every(route=>route.every(node=>result.grid.positions[node])))
+})

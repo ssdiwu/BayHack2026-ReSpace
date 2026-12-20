@@ -36,8 +36,32 @@ function renderer(canvas){
  const slabDark=slabMaterial('ceramic-dark','#566361','#c9b78d')
  const walnut=physical('#765039',{roughness:.47,clearcoat:.13})
  const cream=physical('#d8c6a5',{roughness:.64,clearcoat:.18})
+ const personMats=['#d46b50','#5f8fc2','#d4a447','#7c6aa8'].map(color=>physical(color,{roughness:.76}))
+ const skin=physical('#d79b76',{roughness:.82}),leaf=physical('#4a936a',{roughness:.84}),leafLight=physical('#75b57d',{roughness:.8}),trunk=physical('#765039',{roughness:.72}),pot=physical('#415954',{roughness:.76})
  scene.add(sun,fill,ambient)
  let root
+ function person(parent,east,south,colorIndex=0,scale=1){
+  const actor=group(parent,east,0,south),mat=personMats[colorIndex%personMats.length]
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.16*scale,.58*scale,10),mat);torso.position.y=.78*scale;torso.castShadow=true;actor.add(torso)
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.115*scale,12,8),skin);head.position.y=1.22*scale;head.castShadow=true;actor.add(head)
+  for(const x of [-.07,.07]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035*scale,.045*scale,.48*scale,8),mat);leg.position.set(x*scale,.3*scale,0);leg.castShadow=true;actor.add(leg)}
+  const shoulder=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.18*scale,.06*scale,10),mat);shoulder.rotation.z=Math.PI/2;shoulder.position.y=1.02*scale;actor.add(shoulder)
+  actor.rotation.y=(colorIndex%2?-.14:.14)+Math.sin(east+south)*.08
+ }
+ function plant(parent,east,south,scale=1){
+  const node=group(parent,east,0,south),base=box(node,pot,0,.16*scale,0,.46*scale,.32*scale,.46*scale,.04),stem=box(node,trunk,0,.74*scale,0,.09*scale,1.05*scale,.09*scale,.02);base.castShadow=stem.castShadow=true
+  for(const [x,y,z,material] of [[-.2,.98,0,leaf],[.18,1.08,.02,leafLight],[0,1.3,.08,leaf],[.04,1.05,-.2,leafLight]]){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.25*scale,1),material);crown.position.set(x*scale,y*scale,z*scale);crown.castShadow=true;node.add(crown)}
+ }
+ function environment(site,result,time,layers={}){
+  if(layers.grid!==false&&site.shape==='rectangle'){
+   const size=Math.max(site.width,site.depth),grid=new THREE.GridHelper(size,Math.max(2,Math.round(size)),0x8ca99c,0xb7c6bd);grid.position.set(site.width/2,.025,site.depth/2);grid.scale.z=site.depth/size;grid.material.transparent=true;grid.material.opacity=.42;root.add(grid)
+  }
+  for(const [index,open] of site.edges.map((edge,index)=>[index,edge.open])){if(open)continue;const wall=index===0?[site.width/2,1.5,0,site.width]:index===1?[site.width,1.5,site.depth/2,.12]:index===2?[site.width/2,1.5,site.depth,site.width]:[0,1.5,site.depth/2,.12];const width=index%2? .12:wall[3],depth=index%2?site.depth:.12;box(root,wallMaterial,wall[0],wall[1],wall[2],width,3,depth,.025)}
+  if(site.shape==='rectangle'&&site.width>=6&&site.depth>=5){plant(root,.72,site.depth-.72,.85);plant(root,site.width-.72,site.depth-.72,.72)}
+  if(!result?.grid||!Array.isArray(result.routes))return
+  if(layers.traffic!==false){const lineMat=new THREE.LineBasicMaterial({color:'#1f6b5d',transparent:true,opacity:.62});for(const route of result.routes.slice(0,35)){if(route.length<2)continue;const points=route.map(node=>{const p=result.grid.positions[node];return new THREE.Vector3(p[0],.035,p[1])});root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),lineMat))}}
+  if(layers.people!==false){result.routes.filter(route=>route.length>1).slice(0,18).forEach((route,index)=>{const node=route[Math.floor((time*2+index*3)%route.length)],p=result.grid.positions[node];person(root,p[0],p[1],index,index%3===0?1.05:.94)})}
+ }
  function draw(site,result,view='plan',time=0){
   root?.removeFromParent();root=group(scene)
   const floors=site.shape==='L'?[box(root,floorMaterial,site.width/2,-.08,site.notch.south+(site.depth-site.notch.south)/2,site.width,.16,site.depth-site.notch.south,.05),box(root,floorMaterial,site.notch.east/2,-.08,site.notch.south/2,site.notch.east,.16,site.notch.south,.05)]:site.shape==='U'?[box(root,floorMaterial,site.notch.east/2,-.08,site.depth/2,site.notch.east,.16,site.depth,.05),box(root,floorMaterial,site.width-site.notch.east/2,-.08,site.depth/2,site.notch.east,.16,site.depth,.05),box(root,floorMaterial,site.width/2,-.08,site.notch.south+(site.depth-site.notch.south)/2,site.width,.16,site.depth-site.notch.south,.05)]:[box(root,floorMaterial,site.width/2,-.08,site.depth/2,site.width,.16,site.depth,.05)]
@@ -85,14 +109,7 @@ function renderer(canvas){
    }
    if(isProduct(item)){const marker=box(node,'#d9b667',0,item.height+.012,0,Math.min(.28,area.width*.5),.025,Math.min(.18,area.depth*.5),.01);marker.rotation.y=item.turn*Math.PI/180}
   }
-  if(Array.isArray(result?.routes)){
-   const lineMat=new THREE.LineBasicMaterial({color:'#1f6b5d',transparent:true,opacity:.6})
-   for(const route of result.routes.slice(0,35)){
-    if(route.length<2)continue
-    const points=route.map(node=>{const p=result.grid.positions[node];return new THREE.Vector3(p[0],.02,p[1])})
-    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),lineMat))
-   }
-  }
+  environment(site,result,time,result?.layers)
   const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight),scale=Math.min(1.6,devicePixelRatio||1)
   gl.setSize(width*scale,height*scale,false);camera.aspect=width/height
   if(view==='detail'){const item=itemBy(site,site.main)||site.items.find(isProduct)||site.items[0];camera.position.set(item.east+2.8,Math.max(1.8,item.height+1),item.south+2.8);camera.lookAt(item.east,item.height*.55,item.south)}
@@ -112,13 +129,14 @@ export function installBlank({openHub}){
  const canvas=get('blankSpace')
  let site=blankSite(),stage=renderer(canvas),result=null,agentPreview=null,selectedId='',view='plan',saved=null,confirmation='',clock=0,playing=false,frame=0,drag=null
  const previewStages=new WeakMap()
+ const layers={traffic:true,people:true,grid:true}
  let qualityMode='decision'
  const duration=()=>Math.max(60,...site.items.map(item=>{const p=item.presentation;return p?.period??((p?.rise&&p.rise+p.dwell+p.fall+p.wait)||0)}))
  const play=enabled=>{playing=enabled;get('blankPlay').textContent=enabled?'暂停':'播放';if(enabled){cancelAnimationFrame(frame);frame=requestAnimationFrame(tick)}}
  const tick=now=>{if(!playing)return;clock=Math.min(duration(),clock+Math.min(.15,(now-(tick.last??now))/1000));tick.last=now;refresh();if(clock>=duration())play(false);else frame=requestAnimationFrame(tick)}
  const message=text=>get('blankMessage').textContent=text
  const show=(title,html)=>{get('blankHeading').textContent=title;body.innerHTML=html;if(!dialog.open)dialog.showModal()}
- const refresh=()=>{const previewResult=agentPreview?.result,baseResult=previewResult??result,candidate=baseResult?.rows[baseResult.best>=0?baseResult.best:0],activeSite=candidate?.config??agentPreview?.site??site,main=itemBy(activeSite,activeSite.main),context=get('blankContext'),shapeLabel=activeSite.shape==='L'?'L 形单层':activeSite.shape==='U'?'U 形单层':'矩形单层';get('blankTitle').textContent=activeSite.name||'用户自建项目';get('blankNote').textContent=agentPreview?`Agent 候选预览 · ${main?.name||'未选主品'} · 点击带入后再确认`:(main?`${main.name} · ${activeSite.width} × ${activeSite.depth} m`:'输入场地与物料');get('blankProjectLabel').textContent=activeSite.caseNote?'佛山建筑陶瓷展位 / 高端岩板案例':'新建空白场地 / 用户自建项目';context.innerHTML=`<small>当前项目</small><strong>${escapeHtml(activeSite.name||'用户自建项目')}</strong><span>${agentPreview?'Agent 副本预览 · ':''}${activeSite.caseNote?'建筑陶瓷案例':'用户自建项目'} · ${shapeLabel}</span><div><b>${fmt(activeSite.width)} × ${fmt(activeSite.depth)} m</b><b>${activeSite.edges.filter(edge=>edge.open).length} 面开放</b></div><div><b>${activeSite.items.length}</b><b>件物料</b></div><p>主品　${escapeHtml(main?.name||'未选择')}<br>目标　${escapeHtml(goals[activeSite.goal]||'未设置')}<br>来源　${activeSite.caseNote?'程序化案例':'用户输入'}</p>`;get('blankTime').max=duration();get('blankTime').value=clock;get('blankClock').textContent=clock.toFixed(1)+' s';const status=get('blankWorkbenchStatus'),stateLabel=agentPreview?'副本预览':confirmation?'已确认':result?'已计算':'草案';status.innerHTML=`<b>${stateLabel}</b><span>${agentPreview?'待人工带入':confirmation?confirmation:result?'候选待确认':'未计算'}</span>`;const selected=selectionData(activeSite,selectedId),selection=get('blankSelection');selection.hidden=!selected;if(selected){const area=selected.area,item=selected.item;selection.innerHTML=`<small>选中物料 · ${escapeHtml(item.kind)}</small><strong>${escapeHtml(item.name)}</strong><span>尺寸 ${fmt(area.width)} × ${fmt(area.depth)} × ${fmt(item.height)} m</span><span>中心距西/北 ${fmt(item.east)} / ${fmt(item.south)} m · 朝${['南','东','北','西'][item.turn/90]}</span><p>展示方式　${escapeHtml(selected.strategy)}<br>${item.parent?`承载　${escapeHtml(selected.parent?.name||item.parent)}`:'落地'}<br>边距北 / 东 / 南 / 西　${area.margins.map(fmt).join(' / ')} m</p>`}stage.draw(activeSite,baseResult&&candidate?{...baseResult,routes:candidate.routes}:null,view,clock)}
+ const refresh=()=>{const previewResult=agentPreview?.result,baseResult=previewResult??result,candidate=baseResult?.rows[baseResult.best>=0?baseResult.best:0],activeSite=candidate?.config??agentPreview?.site??site,main=itemBy(activeSite,activeSite.main),context=get('blankContext'),shapeLabel=activeSite.shape==='L'?'L 形单层':activeSite.shape==='U'?'U 形单层':'矩形单层';get('blankTitle').textContent=activeSite.name||'用户自建项目';get('blankNote').textContent=agentPreview?`Agent 候选预览 · ${main?.name||'未选主品'} · 点击带入后再确认`:(main?`${main.name} · ${activeSite.width} × ${activeSite.depth} m`:'输入场地与物料');get('blankProjectLabel').textContent=activeSite.caseNote?'佛山建筑陶瓷展位 / 高端岩板案例':'新建空白场地 / 用户自建项目';context.innerHTML=`<small>当前项目</small><strong>${escapeHtml(activeSite.name||'用户自建项目')}</strong><span>${agentPreview?'Agent 副本预览 · ':''}${activeSite.caseNote?'建筑陶瓷案例':'用户自建项目'} · ${shapeLabel}</span><div><b>${fmt(activeSite.width)} × ${fmt(activeSite.depth)} m</b><b>${activeSite.edges.filter(edge=>edge.open).length} 面开放</b></div><div><b>${activeSite.items.length}</b><b>件物料</b></div><p>主品　${escapeHtml(main?.name||'未选择')}<br>目标　${escapeHtml(goals[activeSite.goal]||'未设置')}<br>来源　${activeSite.caseNote?'程序化案例':'用户输入'}</p>`;get('blankTime').max=duration();get('blankTime').value=clock;get('blankClock').textContent=clock.toFixed(1)+' s';const status=get('blankWorkbenchStatus'),stateLabel=agentPreview?'副本预览':confirmation?'已确认':result?'已计算':'草案';status.innerHTML=`<b>${stateLabel}</b><span>${agentPreview?'待人工带入':confirmation?confirmation:result?'候选待确认':'未计算'}</span>`;const selected=selectionData(activeSite,selectedId),selection=get('blankSelection');selection.hidden=!selected;if(selected){const area=selected.area,item=selected.item;selection.innerHTML=`<small>选中物料 · ${escapeHtml(item.kind)}</small><strong>${escapeHtml(item.name)}</strong><span>尺寸 ${fmt(area.width)} × ${fmt(area.depth)} × ${fmt(item.height)} m</span><span>中心距西/北 ${fmt(item.east)} / ${fmt(item.south)} m · 朝${['南','东','北','西'][item.turn/90]}</span><p>展示方式　${escapeHtml(selected.strategy)}<br>${item.parent?`承载　${escapeHtml(selected.parent?.name||item.parent)}`:'落地'}<br>边距北 / 东 / 南 / 西　${area.margins.map(fmt).join(' / ')} m</p>`}stage.draw(activeSite,baseResult&&candidate?{...baseResult,routes:candidate.routes,layers}:null,view,clock)}
  function editor(draft=clone(site)){
   const products=productsOf(draft),tables=draft.items.filter(item=>item.kind==='table')
   show('场地与物料',`<form id="blankForm">
@@ -173,6 +191,7 @@ export function installBlank({openHub}){
   try{const products=productsOf(site);if(!products.length)throw Error('至少添加一个展品。');site.main=site.main&&products.some(item=>item.id===site.main)?site.main:products[0].id;site.protect=site.protect&&products.some(item=>item.id===site.protect)?site.protect:'none';validateSite(site,true);result=studySite(site);confirmation='';clock=0;play(false);render();message('本轮候选由当前自建项目生成。')}catch(error){message(error.message)}}
  panel.onclick=event=>{const action=event.target.closest('[data-action]')?.dataset.action;if(!action)return;if(action==='edit')editor();if(action==='run')apply();if(action==='witness'&&result?.best>=0){const info=comparison(result,result.best);message(info.witness?`访次 #${info.witness.visit}，${info.witness.item.name} 在同一视点从${info.witness.observations[0]}变为${info.witness.observations[1]}。`:'未找到可视差异，保持结果。')}if(action==='approve'&&result?.best>=0&&!confirmation){const id='SITE-'+crypto.randomUUID().slice(0,8).toUpperCase();const visual=get('blankSpace').toDataURL('image/png');const report=siteHandoffHtml(site,result,id,visual);confirmation=id;const anchor=document.createElement('a');anchor.download=`易场-${id}-自建项目建议单.html`;anchor.href=URL.createObjectURL(new Blob([report],{type:'text/html;charset=utf-8'}));anchor.click();render();message(`已确认 ${id}，HTML 现场单已下载。`)}if(action==='withdraw'&&confirmation){confirmation='';render();message('确认已撤回，原下载单仅作追溯，请勿继续执行。')}}
  get('blankQuality').onclick=()=>{qualityMode=stage.setQuality(qualityMode==='cinematic'?'decision':'cinematic');app.classList.toggle('filmMode',qualityMode==='cinematic');get('blankQuality').textContent=qualityMode==='cinematic'?'决策模式':'电影模式';get('blankQuality').setAttribute('aria-pressed',String(qualityMode==='cinematic'))}
+ for(const [id,key] of [['blankTraffic','traffic'],['blankPeople','people']])get(id).onclick=()=>{layers[key]=!layers[key];get(id).setAttribute('aria-pressed',String(layers[key]));refresh()}
  get('blankPlay').onclick=()=>play(!playing)
  get('blankTime').oninput=event=>{play(false);clock=event.target.valueAsNumber;refresh()}
  get('blankBack').addEventListener('click',()=>play(false))
