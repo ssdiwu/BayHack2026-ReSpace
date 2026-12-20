@@ -41,7 +41,7 @@
   <div class="piHead"><div><div class="label">Agent 布展助手 · 空白建场</div><h2 id="blankAgentTitle">让 Agent 在当前项目副本里试一轮</h2></div>
    <div class="piHeadBtns"><button type="button" id="blankAgentRetry">重试</button><button type="button" id="blankAgentStop" disabled>取消</button><button type="button" id="blankAgentClose">返回主工作台</button></div></div>
   <div class="piBody">
-   <section class="piView" aria-label="空白项目候选三维预览"><canvas id="blankAgentSpace" aria-label="空白项目 Agent 候选三维预览"></canvas><div id="blankAgentTabs" class="candidateTabs" role="group" aria-label="查看空白项目候选"></div><p id="blankAgentCanvasNote" class="piCanvasNote">Agent 只在副本中试排，选择候选后预览会同步主视口</p></section>
+   <section class="piView" aria-label="空白项目候选三维预览"><canvas id="blankAgentSpace" aria-label="空白项目 Agent 候选三维预览"></canvas><div id="blankAgentTabs" class="candidateTabs" role="group" aria-label="查看空白项目候选"></div><div class="piTimeline"><button type="button" id="blankAgentPlay">播放</button><input type="range" id="blankAgentTime" min="0" max="60" step=".1" value="0" aria-label="Agent 候选统一时间轴"><output id="blankAgentClock">0.0 s</output><span id="blankAgentTimelineState">候选统一时间</span></div><p id="blankAgentCanvasNote" class="piCanvasNote">Agent 只在副本中试排，选择候选后预览会同步主视口</p></section>
    <section class="piChat" aria-label="与 Agent 讨论空白项目">
     <div id="blankAgentSummary" class="piProjectSummary">当前空白项目版本读取中…</div>
     <div id="blankAgentLog" class="piLog"></div>

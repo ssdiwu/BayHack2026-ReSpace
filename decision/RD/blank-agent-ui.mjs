@@ -6,16 +6,19 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&
 const positionName=(site,index)=>index===0?'原案':site==='Agent 建议'?'Agent 建议':site
 
 export function installBlankAssistant({readProject,preview,adopt,drawPreview}){
- const dialog=get('blankAgentDialog'),form=get('blankAgentForm'),question=get('blankAgentQuestion'),model=get('blankAgentModel'),send=get('blankAgentSend'),carry=get('blankAgentCarry'),log=get('blankAgentLog'),result=get('blankAgentResult'),status=get('blankAgentStatus'),evidence=get('blankAgentEvidence'),tabs=get('blankAgentTabs'),note=get('blankAgentCanvasNote'),button=get('blankAssistant'),summary=get('blankAgentSummary'),canvas=get('blankAgentSpace')
- let proposal=null,selected=0,controller=null,ready=false,request=0
+ const dialog=get('blankAgentDialog'),form=get('blankAgentForm'),question=get('blankAgentQuestion'),model=get('blankAgentModel'),send=get('blankAgentSend'),carry=get('blankAgentCarry'),log=get('blankAgentLog'),result=get('blankAgentResult'),status=get('blankAgentStatus'),evidence=get('blankAgentEvidence'),tabs=get('blankAgentTabs'),note=get('blankAgentCanvasNote'),button=get('blankAssistant'),summary=get('blankAgentSummary'),canvas=get('blankAgentSpace'),playButton=get('blankAgentPlay'),timeInput=get('blankAgentTime'),timeOutput=get('blankAgentClock'),timelineState=get('blankAgentTimelineState')
+ let proposal=null,selected=0,controller=null,ready=false,request=0,agentClock=0,agentPlaying=false,agentFrame=0
  const candidate=()=>proposal?.candidates?.[selected]
  const updateSummary=()=>{const current=readProject(),site=current.site,main=site.items.find(item=>item.id===site.main);summary.textContent=`当前版本 ${current.version} · ${site.width} × ${site.depth} m · ${site.edges.filter(edge=>edge.open).length} 面开放 · ${site.items.length} 件物料 · 主品 ${main?.name||'未选择'}。Agent 只在副本中试排。`}
  const talk=(role,text)=>{const entry=document.createElement('div');entry.className='piEntry '+role;const author=document.createElement('b');author.textContent=role==='user'?'你 · '+clock():'Agent · '+clock();const body=document.createElement('p');body.textContent=text;entry.append(author,body);log.append(entry);log.scrollTop=log.scrollHeight}
  const setActions=()=>{const current=readProject();const valid=!!candidate()&&proposal.version===blankVersion(current.site);carry.disabled=!valid;get('blankAgentStop').disabled=!controller;get('blankAgentRetry').hidden=!!proposal&&valid}
  const clearProposal=(message)=>{proposal=null;selected=0;result.textContent=message;evidence.textContent='';tabs.replaceChildren();get('blankAgentPlaces').replaceChildren();carry.disabled=true}
- const draw=()=>{const row=candidate();if(!row)return;preview(row.site);drawPreview(canvas,row.site);note.textContent=`${row.label} · ${row.site.name} · 主品 ${row.metrics.main} 次 · 未通行 ${row.metrics.fail} 次（模拟）`}
+ const duration=site=>Math.max(60,...site.items.map(item=>{const p=item.presentation||{};return p.period??((p.rise??0)+(p.dwell??0)+(p.fall??0)+(p.wait??0))}))
+ const draw=()=>{const row=candidate();if(!row)return;preview(row.site);drawPreview(canvas,row.site,agentClock);timeInput.max=duration(row.site);timeInput.value=agentClock;timeOutput.textContent=agentClock.toFixed(1)+' s';timelineState.textContent=`${row.label} · 统一时间`;note.textContent=`${row.label} · ${row.site.name} · ${agentClock.toFixed(1)} s · 主品 ${row.metrics.main} 次 · 未通行 ${row.metrics.fail} 次（模拟）`}
+ const tick=now=>{if(!agentPlaying)return;const row=candidate();if(!row)return;agentClock=(agentClock+Math.min(.2,(now-(tick.last??now))/1000))%duration(row.site);tick.last=now;draw();agentFrame=requestAnimationFrame(tick)}
  const show=response=>{
   proposal=response;selected=Math.max(0,response.best);tabs.replaceChildren()
+  agentClock=0;agentPlaying=false;playButton.textContent='播放'
   response.candidates.forEach((row,index)=>{const tab=document.createElement('button');tab.type='button';tab.textContent=row.label;tab.setAttribute('aria-pressed',String(index===selected));tab.onclick=()=>{selected=index;for(const other of tabs.children)other.setAttribute('aria-pressed',String(other===tab));draw()};tabs.append(tab)})
   const table=document.createElement('table');table.innerHTML='<thead><tr><th>候选</th><th>主品可视</th><th>最弱款</th><th>至少两件</th><th>未通行</th><th>判定</th></tr></thead>'
   const body=document.createElement('tbody')
@@ -46,11 +49,13 @@ export function installBlankAssistant({readProject,preview,adopt,drawPreview}){
  question.oninput=()=>{if(controller){request++;controller.abort();controller=null;clearProposal('需求已修改，正在等待的旧请求已取消，请重新试排。');status.textContent='旧请求已取消，未采用任何结果。';setActions()}else if(proposal){clearProposal('需求已修改，旧建议不再可带入。请重新请求试排。');note.textContent='修改需求后，请重新请求 Agent 试排。';setActions()}}
  document.querySelectorAll('[data-blank-prompt]').forEach(item=>item.onclick=()=>{question.value=item.dataset.blankPrompt;question.dispatchEvent(new Event('input'));question.focus()})
  carry.onclick=()=>{const current=readProject();const row=candidate();if(!row||proposal.version!==blankVersion(current.site)){clearProposal('版本已变化，旧建议失效，请重新试排。');return}adopt(row.site);dialog.close();status.textContent='候选已带入主工作台，请人工点击开始试排。'}
+ playButton.onclick=()=>{agentPlaying=!agentPlaying;playButton.textContent=agentPlaying?'暂停':'播放';if(agentPlaying){cancelAnimationFrame(agentFrame);agentFrame=requestAnimationFrame(tick)}else{cancelAnimationFrame(agentFrame)}}
+ timeInput.oninput=()=>{agentPlaying=false;playButton.textContent='播放';agentClock=timeInput.valueAsNumber;draw()}
  get('blankAgentStop').onclick=()=>{request++;controller?.abort();controller=null;clearProposal('已取消，未采用。');status.textContent='本轮已取消';setActions()}
  get('blankAgentRetry').onclick=()=>probe()
  model.onchange=()=>{clearProposal('已切换模型，请重新请求 Agent 试排。');probe()}
  get('blankAgentClose').onclick=()=>dialog.close()
- dialog.addEventListener('close',()=>{request++;controller?.abort();controller=null;setActions()})
+ dialog.addEventListener('close',()=>{request++;controller?.abort();controller=null;agentPlaying=false;cancelAnimationFrame(agentFrame);setActions()})
  async function probe(){
   ready=false;send.disabled=true;clearProposal('');status.textContent='正在检查本机 Agent 模型，不发送项目数据…'
   try{

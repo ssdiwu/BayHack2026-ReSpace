@@ -255,6 +255,6 @@ export function installBlank({openHub}){
   readProject(){return {site:clone(site),version:blankVersion(site)}},
   previewAgent(candidate){const next=clone(candidate);validateSite(next,true);agentPreview={site:next,result:studySite(next)};render();message('Agent 候选已在副本中预览，正式项目仍未改写。')},
   adoptAgent(candidate){const next=clone(candidate);validateSite(next,true);site=next;agentPreview=null;result=null;confirmation='';render();message('Agent 候选已带入主工作台。请点击开始试排，确认结果后再导出现场单。')},
-  drawPreview(canvas,candidate){let preview=previewStages.get(canvas);if(!preview){preview=renderer(canvas);previewStages.set(canvas,preview)}const next=clone(candidate);validateSite(next,true);const local=studySite(next),row=local.rows[local.best>=0?local.best:0];preview.draw(row?.config??next,row?{...local,routes:row.routes}:null,'plan',0)}
+  drawPreview(canvas,candidate,time=0){let preview=previewStages.get(canvas);if(!preview){preview=renderer(canvas);previewStages.set(canvas,preview)}const next=clone(candidate);validateSite(next,true);const local=studySite(next),row=local.rows[local.best>=0?local.best:0];preview.draw(row?.config??next,row?{...local,routes:row.routes,layers:{traffic:true,people:true,grid:true}}:null,'plan',time)}
  }
 }
