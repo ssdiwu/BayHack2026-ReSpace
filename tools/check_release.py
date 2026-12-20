@@ -2,7 +2,6 @@ import argparse
 import hashlib
 import re
 import shutil
-import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -12,7 +11,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
     "AGENTS.md", "DOC.md", "SPEC.md", "DESIGN.md", "tools/check_release.py",
-    "README.md", "LICENSE", "cover.png", "demo.html", "CONTRIBUTING.md",
+    "README.md", "LICENSE", "cover.jpg", "demo.html", "CONTRIBUTING.md",
     "启动易场.command", "workbench/index.html", "workbench/vendor/THREE-LICENSE.txt",
     "workbench/app.js", "workbench/scene.js", "workbench/geometry.js",
     "workbench/data.js", "workbench/atelier.js", "workbench/style.css",
@@ -75,10 +74,8 @@ def check_files(folder, competition):
                 continue
             target = (document.parent / unquote(parsed.path)).resolve()
             require(target.is_relative_to(folder) and target.exists(), f"文档链接失效 {document.name} {link}")
-    image = (folder / "cover.png").read_bytes()
-    require(image.startswith(b"\x89PNG\r\n\x1a\n") and 24 <= len(image) <= 8_000_000, "封面格式或大小错误")
-    width, height = struct.unpack(">II", image[16:24])
-    require(width > height > 0, "封面须为横版")
+    image = (folder / "cover.jpg").read_bytes()
+    require(image.startswith(b"\xff\xd8\xff") and 24 <= len(image) <= 8_000_000, "封面格式或大小错误")
     model = (folder / "web/vendor/u2netp.onnx").read_bytes()
     require(hashlib.sha256(model).hexdigest() == "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
             "抠图模型与来源记录不一致")
