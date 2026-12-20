@@ -106,13 +106,19 @@ export function directionRows(round,index,key){
 }
 export function decisionText(round,ranking){
  const {config,plans}=round,{best,rival,uncertain,key}=ranking
- if(best<0)return {title:'没有满足条件的方案',action:uncertain?'两档精度下最佳方案不同，原案也不合格。':'请核对锁定、正面保底和通行条件。保留原始计算，暂不执行。'}
- const title=best===0?'保留固定展台':`试摆${best===1?'顺时针':'逆时针'}转盘`
+ const metricText=key==='front'?`正面连续看到 ${config.front} 秒`:key==='rear'?`背环连续看到 ${config.rear} 秒`:key==='both'?`正面和背环都连续达标（正面 ${config.front} 秒，背环 ${config.rear} 秒）`:key==='sequence'?`先看到背环，再连续看到正面 ${config.front} 秒`:`正面与同点对照屏同时连续达标（正面 ${config.front} 秒）`
+ const metricDefinition=`每 1,000 位模拟访客中，${metricText}的人数。`
+ const hardConstraint=config.minimum>0?`${config.minimum} 次的意思是：每 1,000 位模拟访客里，至少有 ${config.minimum} 位能连续看到正面 ${config.front} 秒。`:'这轮没有额外设置正面最低人数。'
+ const target=`本轮目标：${labels[ranking.goal]}`
+ if(best<0)return {title:'没有满足条件的方案',action:uncertain?'两档精度下最佳方案不同，原案也不合格。':'请核对锁定、正面保底和通行条件。保留原始计算，暂不执行。',target,metricDefinition,hardConstraint}
+ const title=best===0?'建议先保留现在的固定展台':`建议试摆${best===1?'顺时针':'逆时针'}转盘`
  const main=plans[best].all
  const position=round.study?`主桌${['保留原位','西移 0.50 m','东移 0.50 m'][round.study.winner]}，桌心距西 ${round.study.results[round.study.winner].east.toFixed(2)} m`:'主桌不动'
  const action=best===0?`${position}，整机保持 ${config.initial}°。`:`${position}，整机从 ${config.initial}° 起每 ${config.period} 秒转一圈。`
- const reason=uncertain?'两档精度的排序不同，暂保留原案。':best===0?
-  (ranking.candidates[rival].issues.length?'转盘方案受到限制。':`固定达标 ${main[key]} 次，顺转 ${plans[1].all[key]} 次，逆转 ${plans[2].all[key]} 次。`):
-  `原案 ${plans[0].all[key]} 次，试摆 ${main[key]} 次。`
- return {title,action:action+reason}
+ const turnBelow=plans.slice(1).every(plan=>Math.min(plan.all.front,plan.fine.front)<config.minimum)
+ const reason=uncertain?'两档精度的排序不同，暂保留原案。':best===0&&turnBelow&&config.minimum>0?
+  `本轮先保证正面阅读。顺时针确实能让背环被看到 ${plans[1].all.rear} 次，逆时针为 ${plans[2].all.rear} 次，但正面阅读机会分别只有 ${plans[1].all.front} 次和 ${plans[2].all.front} 次，都会低于 ${config.minimum} 次，所以这轮不建议加转盘。固定展台虽然背环机会少一些，却能先保住正面阅读。`:
+  best===0?(ranking.candidates[rival].issues.length?'本轮约束排除了转盘候选，先保留固定展台。':`固定方案达到条件 ${main[key]} 次，顺时针 ${plans[1].all[key]} 次，逆时针 ${plans[2].all[key]} 次。`):
+  `原案 ${plans[0].all[key]} 次，试摆方案 ${main[key]} 次。`
+ return {title,action:action+reason+' 换一个目标，推荐方案也可能改变。',target,metricDefinition,hardConstraint}
 }

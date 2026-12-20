@@ -2,7 +2,7 @@ import {createStudio} from './studio.mjs'
 import {confirmRound,counterexample,decisionText,directionRows,labels,names,objectives,projectData,projectDefaults,projectVersion,rankRound} from './planner.mjs'
 import {angleAt,fixed,sample} from './rotation.mjs'
 import {poseAt,sides} from './engine.mjs'
-import {choice,cost,documentFor,evidence} from './handoff.mjs'
+import {choice,documentFor,evidence} from './handoff.mjs'
 import {signed} from './decision.mjs'
 import {openEditor} from './editor.mjs'
 import {tablesFor} from './placement.mjs'
@@ -12,6 +12,7 @@ import {installBlank} from './site-ui.mjs'
 import {installBlankAssistant} from './blank-agent-ui.mjs'
 import {installTeaAssistant} from './tea-agent-ui.mjs'
 import {ceramicCase} from './tile-case.mjs'
+import {prepareReplay} from './replay.mjs'
 
 const get=id=>document.getElementById(id)
 const text=(id,value)=>get(id).textContent=value
@@ -142,14 +143,14 @@ function showPanel(){
   active?`<p class="warn">当前有效单 ${active.id}。确认新方案会替代该单。</p>`:''
  panel.innerHTML=`${accepted}<div class="label">${withdrawn?'已撤回 · ':''}${conditions()}</div>
   <h1>${result.title}</h1><p>${result.action}</p>${confirmed?'':goalButtons()}
-  <p class="muted">${metric} · 每千模拟入场，点方案看机位</p>${rows}
+  <div class="metricDefinition"><b>${result.target}</b><br>${result.metricDefinition}<br>${result.hardConstraint}</div>
+  <p class="muted">指标口径：${metric} · 分母为 1,000 次模拟入场，点方案看机位</p>${rows}
   ${candidates.some(item=>item.issues.length)?`<p class="warn">${candidates.filter(item=>item.issues.length).map(item=>'ABC'[item.index]+' '+item.issues.join('、')).join('。')}</p>`:''}
   ${blockedAlt.length?`<p class="warn">${names[rival]} 只作受限参照，不采用：${blockedAlt.join('；')}。</p>`:
   `<h3>${names[rival]} 相对固定方案</h3>
   <p>正面 ${signed(comparison.front-base.front)} 次，背环 ${signed(comparison.rear-base.rear)} 次。${risk}</p>
   <div class="people"><button data-person="gains" ${delta.gains.length?'':'disabled'}>看新增 ${delta.gains.length} 次</button>
    <button data-person="losses" ${delta.losses.length?'':'disabled'}>看失去 ${delta.losses.length} 次</button></div>`}
-  <p class="muted">${cost(round,ranking)}</p>
   <div class="acts">${confirmed?action('export','下载已确认建议单　↓',true)+action('withdraw','撤回确认'):
    (best<0?action('edit','调整限制',true):action('approve',(active?'替换为方案 ':'确认试摆方案 ')+['A','B','C'][best],true))+action('again','再次回放')}
    ${action('review','核对依据')}</div><p class="muted">本地规则搜索 · 仅计几何机会</p>`
@@ -181,11 +182,7 @@ function finishReplay(){
 }
 function startReplay(){
  toggle(false)
- state.view='product'
- state.index=0
- state.partner=0
- state.cones=false
- state.heat=false
+ state=prepareReplay(state)
  const phase=state.stamp/config.period%1
  if(Math.abs(Math.sin(phase*2*Math.PI))<.38){
   state.stamp=(Math.floor(state.stamp/config.period)+.34)*config.period

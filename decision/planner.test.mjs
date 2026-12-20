@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {projectDefaults,projectData,runRound,rankRound,directionRows,counterexample,confirmRound} from './RD/planner.mjs'
+import {projectDefaults,projectData,runRound,rankRound,directionRows,counterexample,confirmRound,decisionText} from './RD/planner.mjs'
 import {documentFor} from './RD/handoff.mjs'
 import {sample} from './RD/rotation.mjs'
 import {poseAt} from './RD/engine.mjs'
@@ -19,7 +19,8 @@ test('同场三案按目标重排，拒绝不满足的候选',()=>{
 test('确认和撤回有独立文案，交接单保持原案和静态口径',()=>{
  const entry={round,ranking:rankRound(round,1),id:'RD-test',confirmed:true}
  const delivery=documentFor(entry)
- for(const token of ['RD-test','确认试摆','试摆顺时针','近主桌 433','独立参照','待补','原装支架'])assert.ok(delivery.includes(token))
+ for(const token of ['RD-test','确认试摆','试摆顺时针','近主桌 433','独立参照','原装支架','为什么这轮建议不加转盘','每 1,000 位模拟访客'])assert.ok(delivery.includes(token))
+ for(const token of ['转盘报价待补','未估算回报','加密复算','分款展示','本场转盘增量报价'])assert.equal(delivery.includes(token),false)
  const withdrawn=documentFor({...entry,confirmed:false,withdrawn:true})
  assert.ok(withdrawn.includes('已撤回')&&withdrawn.includes('请勿执行'))
 })
@@ -58,4 +59,15 @@ test('背墙、零入场与并排两屏，逐方向汇总等于全场',()=>{
  assert.equal(directionRows(trial,rank.rival,rank.key).reduce((total,row)=>total+row[5],0),rank.delta.net)
  assert.throws(()=>projectData({...projectDefaults,inflow:[0,0,0,0]}))
  assert.throws(()=>projectData({...projectDefaults,price:-1}))
+})
+test('结果解释使用人话定义 225 次并说明转盘被排除的原因',()=>{
+ const round=runRound({...projectDefaults,goal:1,minimum:225}),ranking=rankRound(round,1),text=decisionText(round,ranking)
+ assert.match(text.title,/建议先保留现在的固定展台/)
+ assert.match(text.target,/背面灯环/)
+ assert.match(text.metricDefinition,/1,000 位模拟访客/)
+ assert.match(text.metricDefinition,/背环连续看到 1 秒/)
+ assert.match(text.hardConstraint,/225 次的意思是/)
+ assert.match(text.action,/正面阅读机会分别只有 80 次和 100 次/)
+ assert.match(text.action,/不建议加转盘/)
+ assert.doesNotMatch(text.action,/报价|回报|租赁成本|加密复算|分款展示|驱动/)
 })
