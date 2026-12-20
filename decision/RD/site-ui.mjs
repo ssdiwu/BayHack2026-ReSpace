@@ -4,6 +4,7 @@ import {blankSite,library,strategies,faces,goals,isProduct,validateSite,applyPro
 import {siteHandoffHtml} from './site-handoff.mjs'
 import {angleAt,heightAt,lightAt} from './presentation.mjs'
 import {configureRenderer,physical,slabMaterial} from './visuals.mjs'
+import {blankVersion} from '../assistant/blank.mjs'
 
 const get=id=>document.getElementById(id),fmt=value=>Number(value).toFixed(2)
 const clone=value=>structuredClone(value)
@@ -109,14 +110,15 @@ function renderer(canvas){
 export function installBlank({openHub}){
  const app=get('blankApp'),hub=get('hub'),panel=get('blankPanel'),dialog=get('blankDialog'),body=get('blankBody')
  const canvas=get('blankSpace')
- let site=blankSite(),stage=renderer(canvas),result=null,view='plan',saved=null,confirmation='',clock=0,playing=false,frame=0,drag=null
+ let site=blankSite(),stage=renderer(canvas),result=null,agentPreview=null,view='plan',saved=null,confirmation='',clock=0,playing=false,frame=0,drag=null
+ const previewStages=new WeakMap()
  let qualityMode='decision'
  const duration=()=>Math.max(60,...site.items.map(item=>{const p=item.presentation;return p?.period??((p?.rise&&p.rise+p.dwell+p.fall+p.wait)||0)}))
  const play=enabled=>{playing=enabled;get('blankPlay').textContent=enabled?'暂停':'播放';if(enabled){cancelAnimationFrame(frame);frame=requestAnimationFrame(tick)}}
  const tick=now=>{if(!playing)return;clock=Math.min(duration(),clock+Math.min(.15,(now-(tick.last??now))/1000));tick.last=now;refresh();if(clock>=duration())play(false);else frame=requestAnimationFrame(tick)}
  const message=text=>get('blankMessage').textContent=text
  const show=(title,html)=>{get('blankHeading').textContent=title;body.innerHTML=html;if(!dialog.open)dialog.showModal()}
- const refresh=()=>{const candidate=result?.rows[result.best>=0?result.best:0],activeSite=candidate?.config??site,main=itemBy(activeSite,activeSite.main),context=get('blankContext'),shapeLabel=activeSite.shape==='L'?'L 形单层':activeSite.shape==='U'?'U 形单层':'矩形单层';get('blankTitle').textContent=activeSite.name||'用户自建项目';get('blankNote').textContent=main?`${main.name} · ${activeSite.width} × ${activeSite.depth} m`:'输入场地与物料';get('blankProjectLabel').textContent=activeSite.caseNote?'佛山建筑陶瓷展位 / 高端岩板案例':'新建空白场地 / 用户自建项目';context.innerHTML=`<small>当前项目</small><strong>${escapeHtml(activeSite.name||'用户自建项目')}</strong><span>${activeSite.caseNote?'建筑陶瓷案例':'用户自建项目'} · ${shapeLabel}</span><div><b>${fmt(activeSite.width)} × ${fmt(activeSite.depth)} m</b><b>${activeSite.edges.filter(edge=>edge.open).length} 面开放</b></div><div><b>${activeSite.items.length}</b><b>件物料</b></div><p>主品　${escapeHtml(main?.name||'未选择')}<br>目标　${escapeHtml(goals[activeSite.goal]||'未设置')}<br>来源　${activeSite.caseNote?'程序化案例':'用户输入'}</p>`;get('blankTime').max=duration();get('blankTime').value=clock;get('blankClock').textContent=clock.toFixed(1)+' s';stage.draw(activeSite,candidate?{...result,routes:candidate.routes}:null,view,clock)}
+ const refresh=()=>{const previewResult=agentPreview?.result,baseResult=previewResult??result,candidate=baseResult?.rows[baseResult.best>=0?baseResult.best:0],activeSite=candidate?.config??agentPreview?.site??site,main=itemBy(activeSite,activeSite.main),context=get('blankContext'),shapeLabel=activeSite.shape==='L'?'L 形单层':activeSite.shape==='U'?'U 形单层':'矩形单层';get('blankTitle').textContent=activeSite.name||'用户自建项目';get('blankNote').textContent=agentPreview?`Agent 候选预览 · ${main?.name||'未选主品'} · 点击带入后再确认`:(main?`${main.name} · ${activeSite.width} × ${activeSite.depth} m`:'输入场地与物料');get('blankProjectLabel').textContent=activeSite.caseNote?'佛山建筑陶瓷展位 / 高端岩板案例':'新建空白场地 / 用户自建项目';context.innerHTML=`<small>当前项目</small><strong>${escapeHtml(activeSite.name||'用户自建项目')}</strong><span>${agentPreview?'Agent 副本预览 · ':''}${activeSite.caseNote?'建筑陶瓷案例':'用户自建项目'} · ${shapeLabel}</span><div><b>${fmt(activeSite.width)} × ${fmt(activeSite.depth)} m</b><b>${activeSite.edges.filter(edge=>edge.open).length} 面开放</b></div><div><b>${activeSite.items.length}</b><b>件物料</b></div><p>主品　${escapeHtml(main?.name||'未选择')}<br>目标　${escapeHtml(goals[activeSite.goal]||'未设置')}<br>来源　${activeSite.caseNote?'程序化案例':'用户输入'}</p>`;get('blankTime').max=duration();get('blankTime').value=clock;get('blankClock').textContent=clock.toFixed(1)+' s';stage.draw(activeSite,baseResult&&candidate?{...baseResult,routes:candidate.routes}:null,view,clock)}
  function editor(draft=clone(site)){
   const products=productsOf(draft),tables=draft.items.filter(item=>item.kind==='table')
   show('场地与物料',`<form id="blankForm">
@@ -139,7 +141,7 @@ export function installBlank({openHub}){
   form.onsubmit=event=>{event.preventDefault();try{
    if(!form.reportValidity())return
    const next=applyProjectDraft(site,readDraft(form,clone(draft))),previousConfirmation=confirmation
-   site=next;result=null;confirmation='';dialog.close();render()
+   site=next;result=null;agentPreview=null;confirmation='';dialog.close();render()
    message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。项目已修改，请重新试排。`:'原案已更新，修改物料或场地后必须重新试排。')
   }catch(error){get('blankError').textContent=error.message}}
  }
@@ -153,13 +155,14 @@ export function installBlank({openHub}){
   return next
  }
  function render(){
-  const activeSite=result?.best>=0?result.rows[result.best].config:site
+  const activeResult=agentPreview?.result??result
+  const activeSite=activeResult?.best>=0?activeResult.rows[activeResult.best].config:agentPreview?.site??site
   const main=itemBy(activeSite,activeSite.main),products=productsOf(activeSite)
   const measurements=activeSite.items.map(item=>{
    const area=footprint(activeSite,item),parent=itemBy(activeSite,item.parent)
    return `<div class="itemRow"><span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.kind)} · ${fmt(area.width)} × ${fmt(area.depth)} × ${fmt(item.height)} m · 心距西/北 ${fmt(item.east)} / ${fmt(item.south)} m · 朝${['南','东','北','西'][item.turn/90]} · ${escapeHtml(strategies[item.mode])} · ${parent?`承载 ${escapeHtml(parent.name)}`:'落地'}</small><small>边距北 / 东 / 南 / 西　${area.margins.map(fmt).join(' / ')} m</small></span></div>`
   }).join('')
-  panel.innerHTML=`<div class="label">${activeSite.caseNote?'建筑陶瓷案例':'用户自建项目'}　/　${activeSite.items.length} 件物料</div><blockquote>${activeSite.name?escapeHtml(activeSite.name)+' · 先定义目标，再让同一批访客走过不同摆法。':'从空白场地开始，先添加展具和展品。'}</blockquote>
+  panel.innerHTML=`<div class="label">${activeSite.caseNote?'建筑陶瓷案例':'用户自建项目'}　/　${activeSite.items.length} 件物料</div>${agentPreview?'<p class="stamp">Agent 候选仅在副本中预览。请回到 Agent 面板确认是否带入，当前项目仍未改写。</p>':''}<blockquote>${activeSite.name?escapeHtml(activeSite.name)+' · 先定义目标，再让同一批访客走过不同摆法。':'从空白场地开始，先添加展具和展品。'}</blockquote>
    ${activeSite.caseNote?`<p class="caseNote">${escapeHtml(activeSite.caseNote)}</p>`:''}
    <p>${activeSite.width} × ${activeSite.depth} m　·　${activeSite.edges.filter(edge=>edge.open).length} 面开放　·　${main?`主品 ${escapeHtml(main.name)}`:'未选主品'}</p>${measurements?`<section class="siteMeasures"><h3>物料占地与四边距 · m</h3>${measurements}</section>`:''}
    ${result?`${confirmation?`<div class="stamp">已确认试摆 · ${escapeHtml(confirmation)}</div>`:''}<h1>${result.best>=0?escapeHtml(result.rows[result.best].label):'没有满足限制的方案'}</h1><p>${result.best>=0?`原案 ${result.rows[0].score} → 建议 ${result.rows[result.best].score} 次。${escapeHtml(result.rows[result.best].issues.join('、')||'通过本轮限制。')}`:'不放宽限制，请调整底线或保护对象。'}</p>${result.rows.map((row,index)=>`<button class="compare ${index===result.best?'current':''}" data-row="${index}"><span>${escapeHtml(row.label)}</span><span class="track"><i style="width:${100*row.score/Math.max(1,...result.rows.map(item=>item.score))}%"></i></span><b>${row.score}</b><em>${row.issues.length?'受限':index===result.best?'建议':'通过'}</em></button>`).join('')}<div class="acts">${result.best>=0&&!confirmation?`<button data-action="witness">看实际视点</button><button data-action="approve" class="primary">确认建议并导出</button>`:confirmation?'<button data-action="withdraw">撤回确认</button>':''}<button data-action="edit">修改项目</button></div>`:`<p>建议流程：添加展具 → 添加展品 → 选择主品和保护对象 → 开始试排。</p><div class="acts"><button data-action="edit" class="primary">配置空白场地</button>${products.length?'<button data-action="run">开始试排</button>':''}</div>`}
@@ -175,7 +178,7 @@ export function installBlank({openHub}){
  get('blankBack').addEventListener('click',()=>play(false))
  get('blankReset').addEventListener('click',()=>{play(false);clock=0;refresh()})
  get('blankEdit')?.addEventListener('click',editor)
- get('blankClose').onclick=()=>dialog.close();get('blankBack').onclick=openHub;get('blankReset').onclick=()=>{const previousConfirmation=confirmation;site=blankSite();result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。`: '空白项目已重置。')};get('blankSave').onclick=()=>{saved=clone(site);localStorage.setItem('respace.blank.site',JSON.stringify(site));message('原案已保存在本机。')};get('blankLoad').onclick=()=>{try{const previousConfirmation=confirmation;site=JSON.parse(localStorage.getItem('respace.blank.site'));if(!site)throw Error('没有可读取的原案。');validateSite(site);result=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。已恢复本机原案。`:'已读取本机原案。')}catch(error){message(error.message||'没有可读取的原案。')}};document.querySelectorAll('[data-blank-view]').forEach(button=>button.onclick=()=>{view=button.dataset.blankView;refresh()})
+ get('blankClose').onclick=()=>dialog.close();get('blankBack').onclick=openHub;get('blankReset').onclick=()=>{const previousConfirmation=confirmation;site=blankSite();result=null;agentPreview=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。`: '空白项目已重置。')};get('blankSave').onclick=()=>{saved=clone(site);localStorage.setItem('respace.blank.site',JSON.stringify(site));message('原案已保存在本机。')};get('blankLoad').onclick=()=>{try{const previousConfirmation=confirmation;site=JSON.parse(localStorage.getItem('respace.blank.site'));if(!site)throw Error('没有可读取的原案。');validateSite(site);result=null;agentPreview=null;confirmation='';render();message(previousConfirmation?`原确认单 ${previousConfirmation} 已失效，请勿执行。已恢复本机原案。`:'已读取本机原案。')}catch(error){message(error.message||'没有可读取的原案。')}};document.querySelectorAll('[data-blank-view]').forEach(button=>button.onclick=()=>{view=button.dataset.blankView;refresh()})
  const pickItem=point=>site.items.slice().reverse().find(item=>{const area=footprint(site,item);return Math.abs(point[0]-item.east)<=area.width/2&&Math.abs(point[1]-item.south)<=area.depth/2})
  const pickTarget=point=>site.items.find(item=>item.kind==='light'&&Math.hypot(point[0]-(item.targetEast??item.east),point[1]-(item.targetSouth??item.south))<=.28)
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value))
@@ -198,15 +201,21 @@ export function installBlank({openHub}){
    drag.item.east=clamp(point[0]-drag.offset[0],area.width/2,site.width-area.width/2)
    drag.item.south=clamp(point[1]-drag.offset[1],area.depth/2,site.depth-area.depth/2)
   }
-  result=null;refresh()
+  result=null;agentPreview=null;refresh()
  })
  const finishDrag=()=>{
   if(!drag)return
   canvas.parentElement.classList.remove('dragging')
-  try{validateSite(site);confirmation='';render();message(drag.type==='target'?'灯光目标点已改变，旧建议失效。请重新试排。':'物料位置已改变，旧建议失效。请重新试排。')}
+  try{validateSite(site);agentPreview=null;confirmation='';render();message(drag.type==='target'?'灯光目标点已改变，旧建议失效。请重新试排。':'物料位置已改变，旧建议失效。请重新试排。')}
   catch(error){if(drag.type==='target'){drag.item.targetEast=drag.origin.east;drag.item.targetSouth=drag.origin.south}else{drag.item.east=drag.origin.east;drag.item.south=drag.origin.south}refresh();message(error.message)}
   drag=null
  }
  canvas.addEventListener('pointerup',finishDrag);canvas.addEventListener('pointercancel',finishDrag);canvas.addEventListener('lostpointercapture',finishDrag)
- render();return {open(initial){play(false);clock=0;site=initial?clone(initial):blankSite();result=null;confirmation='';view='plan';app.classList.remove('preparing');hub.hidden=true;app.hidden=false;render()}}
+ render();return {
+  open(initial){play(false);clock=0;site=initial?clone(initial):blankSite();result=null;agentPreview=null;confirmation='';view='plan';app.classList.remove('preparing');hub.hidden=true;app.hidden=false;render()},
+  readProject(){return {site:clone(site),version:blankVersion(site)}},
+  previewAgent(candidate){const next=clone(candidate);validateSite(next,true);agentPreview={site:next,result:studySite(next)};render();message('Agent 候选已在副本中预览，正式项目仍未改写。')},
+  adoptAgent(candidate){const next=clone(candidate);validateSite(next,true);site=next;agentPreview=null;result=null;confirmation='';render();message('Agent 候选已带入主工作台。请点击开始试排，确认结果后再导出现场单。')},
+  drawPreview(canvas,candidate){let preview=previewStages.get(canvas);if(!preview){preview=renderer(canvas);previewStages.set(canvas,preview)}const next=clone(candidate);validateSite(next,true);const local=studySite(next),row=local.rows[local.best>=0?local.best:0];preview.draw(row?.config??next,row?{...local,routes:row.routes}:null,'plan',0)}
+ }
 }

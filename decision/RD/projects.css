@@ -112,3 +112,9 @@ body{background:#081413;color:var(--ink)}
 #rdApp .piProjectSummary{background:#15312b;border-color:#31564c;color:#d8eee5}
 #rdApp .piEntry.user p{background:#1a3831;color:#e6f3ee}
 #rdApp .piExamples button{background:#16362f;border-color:#356557;color:#dbefe8}
+#blankApp .piDialog{background:#10211e}
+#blankApp .piView{background:#0b1b19}
+#blankApp .piChat{background:#10211e;border-color:#31564c}
+#blankApp .piProjectSummary{background:#15312b;border-color:#31564c;color:#d8eee5}
+#blankApp .piEntry.user p{background:#1a3831;color:#e6f3ee}
+#blankApp .piExamples button{background:#16362f;border-color:#356557;color:#dbefe8}

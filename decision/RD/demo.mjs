@@ -9,6 +9,7 @@ import {tablesFor} from './placement.mjs'
 import {installAssistant} from './assistant-ui.mjs'
 import {installProjects,saveProject,loadProject} from './projects.mjs'
 import {installBlank} from './site-ui.mjs'
+import {installBlankAssistant} from './blank-agent-ui.mjs'
 import {ceramicCase} from './tile-case.mjs'
 
 const get=id=>document.getElementById(id)
@@ -454,5 +455,6 @@ let resumePlayback=false
  }
 })
 const blankNavigation=installBlank({openHub:()=>projectNavigation.open(get('hub'))})
+installBlankAssistant({readProject:blankNavigation.readProject,preview:blankNavigation.previewAgent,adopt:blankNavigation.adoptAgent,drawPreview:blankNavigation.drawPreview})
 get('openBlank').onclick=()=>blankNavigation.open()
 get('openTile').onclick=()=>blankNavigation.open(ceramicCase())
