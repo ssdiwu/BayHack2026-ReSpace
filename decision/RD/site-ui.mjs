@@ -4,6 +4,7 @@ import {blankSite,library,strategies,faces,goals,isProduct,validateSite,applyPro
 import {siteHandoffHtml} from './site-handoff.mjs'
 import {angleAt,heightAt,lightAt} from './presentation.mjs'
 import {configureRenderer,physical,slabMaterial} from './visuals.mjs'
+import {spotLightParameters} from './lighting.mjs'
 import {blankVersion} from '../assistant/blank.mjs'
 
 const get=id=>document.getElementById(id),fmt=value=>Number(value).toFixed(2)
@@ -74,9 +75,9 @@ function renderer(canvas){
    const body=box(node,tone,0,item.height/2,0,area.width,item.height,area.depth,.045)
    body.castShadow=true
    if(item.kind==='light'){
-    const lamp=new THREE.PointLight(item.color||'#fff1d6',Number(item.intensity||70)/12,Math.max(2,Math.max(site.width,site.depth)),2)
-    const target=new THREE.Vector3((item.targetEast??item.east)-item.east,-item.height,(item.targetSouth??item.south)-item.south),direction=target.clone().normalize(),distance=target.length()
-    lamp.position.set(0,item.height,0);lamp.userData={target:[item.targetEast,item.targetSouth],beam:item.beam};node.add(lamp)
+   const beamAngle=spotLightParameters(item,site),lamp=new THREE.SpotLight(item.color||'#fff1d6',beamAngle.intensity,beamAngle.distance,beamAngle.angle,beamAngle.penumbra,beamAngle.decay)
+   const target=new THREE.Vector3((item.targetEast??item.east)-item.east,-item.height,(item.targetSouth??item.south)-item.south),direction=target.clone().normalize(),distance=target.length(),targetObject=new THREE.Object3D()
+   targetObject.position.copy(target);node.add(targetObject);lamp.position.set(0,item.height,0);lamp.target=targetObject;lamp.castShadow=true;lamp.userData={target:[item.targetEast,item.targetSouth],beam:item.beam};lamp.shadow.mapSize.set(512,512);node.add(lamp)
     const beam=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(Number(item.beam||35)*Math.PI/360)*distance,.82*distance,24,1,true),new THREE.MeshBasicMaterial({color:item.color||'#fff1d6',transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}))
     beam.position.set(0,item.height,0);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),direction);node.add(beam)
     const targetMarker=new THREE.Mesh(new THREE.SphereGeometry(.14,16,10),new THREE.MeshBasicMaterial({color:'#f3c75f'}))

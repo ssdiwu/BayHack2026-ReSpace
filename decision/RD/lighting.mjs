@@ -12,6 +12,10 @@ export function coverageAt(light,point){
  const angle=Math.acos(Math.max(-1,Math.min(1,cosine)))*180/Math.PI
  return {covered:angle<=light.beam/2,distance,angle}
 }
+export function spotLightParameters(light,site={width:50,depth:50}){
+ validateLight(light,site)
+ return {angle:Math.min(Math.PI*.48,Math.max(.08,light.beam*Math.PI/180)),intensity:light.intensity/10,distance:Math.max(2,Math.max(site.width,site.depth)),penumbra:.42,decay:1.35}
+}
 export function lightSchedule(light,time){
  const stops=light.presentation?.stops?.length?light.presentation.stops:[{angle:0,seconds:1}]
  const total=stops.reduce((sum,stop)=>sum+stop.seconds,0),phase=((time%total)+total)%total
