@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {angleAt,continuousIntervals,heightAt,lightAt,strategySignature,validatePresentation} from './RD/presentation.mjs'
+import {normalizePresentation,presentationMissing,presentationOf,visibilityMetrics} from './RD/site.mjs'
 
 test('固定展示在时间轴上保持稳定',()=>{
  const strategy={mode:'fixed'}
@@ -58,4 +59,33 @@ test('拒绝不完整或越界的展示策略',()=>{
  assert.throws(()=>validatePresentation({mode:'turn',direction:1,initial:0,period:0}),/单向旋转/)
  assert.throws(()=>validatePresentation({mode:'lift',low:1,high:1,rise:2,dwell:1,fall:2,wait:1}),/升降展示/)
  assert.throws(()=>validatePresentation({mode:'light',stops:[],beam:20,intensity:50}),/灯光联动/)
+})
+
+test('表单规范化保留各动态展示策略的全部参数',()=>{
+ const turn={mode:'turn',turn:12,presentation:{mode:'turn',direction:-1,initial:37,period:61}}
+ assert.deepEqual(normalizePresentation(turn),turn.presentation)
+ assert.deepEqual(presentationOf(turn),turn.presentation)
+ const pingpong={mode:'pingpong',turn:8,presentation:{mode:'pingpong',center:44,maxAngle:27,period:19,pause:3,threshold:1.5}}
+ assert.deepEqual(normalizePresentation(pingpong),pingpong.presentation)
+ assert.deepEqual(presentationOf(pingpong),pingpong.presentation)
+ const lift={mode:'lift',height:1.2,presentation:{mode:'lift',low:.5,high:1.8,rise:5,dwell:4,fall:3,wait:2,threshold:2.5}}
+ assert.deepEqual(normalizePresentation(lift),lift.presentation)
+ assert.deepEqual(presentationOf(lift),lift.presentation)
+ const light={mode:'light',turn:90,beam:42,intensity:65,color:'#ffd9ad',presentation:{mode:'light',stops:[{angle:15,seconds:2},{angle:195,seconds:3}]}}
+ assert.deepEqual(normalizePresentation(light),{mode:'light',stops:light.presentation.stops,beam:42,intensity:65,color:'#ffd9ad'})
+})
+
+test('缺少历史动态参数会被标记补录而不会静默变成动态策略',()=>{
+ const legacy={mode:'turn',turn:0}
+ assert.equal(presentationMissing(legacy),true)
+ assert.equal(presentationOf(legacy).mode,'fixed')
+})
+
+test('固定和动态共享瞬时与连续两种达标判定',()=>{
+ const instantOnly=[0,1,2].map((time,index)=>({time,visible:[true,false,true][index]}))
+ const exact=[0,1,2].map(time=>({time,visible:true}))
+ const interrupted=[0,1,2,3,4].map((time,index)=>({time,visible:[true,true,false,true,true][index]}))
+ assert.deepEqual(visibilityMetrics(instantOnly,sample=>sample.visible,2),{instant:true,continuous:false,intervals:[]})
+ assert.deepEqual(visibilityMetrics(exact,sample=>sample.visible,2),{instant:true,continuous:true,intervals:[[0,2]]})
+ assert.deepEqual(visibilityMetrics(interrupted,sample=>sample.visible,1),{instant:true,continuous:true,intervals:[[0,1],[3,4]]})
 })

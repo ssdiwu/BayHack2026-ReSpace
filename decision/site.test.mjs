@@ -67,7 +67,9 @@ test('L 形场地拒绝缺口物料并让通行结果真实变化',()=>{
  const lResult=studySite(site)
  const rectangle=structuredClone(site);rectangle.shape='rectangle'
  const rectangleResult=studySite(rectangle)
- assert.ok(lResult.rows[0].metrics.fail>rectangleResult.rows[0].metrics.fail)
+ assert.ok(lResult.grid.edges[0].length<rectangleResult.grid.edges[0].length)
+ assert.equal(lResult.rows[0].metrics.invalid,0)
+ assert.ok(lResult.batch.every(trip=>pointInSite(site,...lResult.grid.positions[trip.source])&&pointInSite(site,...lResult.grid.positions[trip.dest])))
  const invalid=structuredClone(site);invalid.items[2].east=8;invalid.items[2].south=1
  assert.throws(()=>validateSite(invalid,true),/超出场地/)
  const report=siteHandoffHtml(site,lResult,'SITE-L-1')
@@ -85,12 +87,27 @@ test('U 形场地限制中间开口并让通行结果真实变化',()=>{
  const uResult=studySite(site)
  const rectangle=structuredClone(site);rectangle.shape='rectangle'
  const rectangleResult=studySite(rectangle)
- assert.ok(uResult.rows[0].metrics.fail>rectangleResult.rows[0].metrics.fail)
+ assert.ok(uResult.grid.edges[0].length<rectangleResult.grid.edges[0].length)
+ assert.equal(uResult.rows[0].metrics.invalid,0)
+ assert.ok(uResult.batch.every(trip=>pointInSite(site,...uResult.grid.positions[trip.source])&&pointInSite(site,...uResult.grid.positions[trip.dest])))
  const invalid=structuredClone(site);invalid.items[2].east=5;invalid.items[2].south=1
  assert.throws(()=>validateSite(invalid,true),/超出场地/)
  const report=siteHandoffHtml(site,uResult,'SITE-U-1')
  assert.match(report,/U 形单层/)
  assert.match(report,/两侧臂宽 2\.00 m、开口深度 2\.20 m/)
+})
+test('U 形缺口不进入入口分母，合法端点受阻单列为走不通',()=>{
+ const site=blindSite()
+ site.width=10;site.depth=7;site.shape='U';site.notch={east:2,south:2.2}
+ site.items[0].east=1.2;site.items[1].east=1.2;site.items[2]={...site.items[2],east:5,south:3,width:9.5}
+ const result=studySite(site),row=result.rows[0]
+ assert.ok(result.grid.edges[0].every(node=>pointInSite(site,...result.grid.positions[node])))
+ assert.ok(result.batch.every(trip=>trip.invalid===null))
+ assert.ok(result.batch.every(trip=>site.edges[trip.from].open&&pointInSite(site,...result.grid.positions[trip.source])&&pointInSite(site,...result.grid.positions[trip.dest])))
+ assert.equal(row.metrics.valid,1000)
+ assert.equal(row.metrics.invalid,0)
+ assert.ok(row.metrics.fail>0)
+ assert.ok(row.metrics.fail<row.metrics.valid)
 })
 test('不承载在展台上的展品也可试排',()=>{
  const site=blindSite()
@@ -184,6 +201,16 @@ test('空白项目的单向旋转进入统一时间轴和真实可视计算',()=
  assert.ok(result.rows[0].metrics.counts['pot-a'].continuous>=0)
  assert.equal(result.rows[0].metrics.counts['pot-a'].hits.length,1000)
  assert.ok(result.rows.some(row=>row.label.includes('蓝壶 朝东')))
+})
+test('本轮明确选择连续口径后固定与动态都保留双指标并按连续机会排序',()=>{
+ const site=blindSite();site.visibilityMetric='continuous';site.visibilityThreshold=1
+ site.items[1].presentation={mode:'turn',direction:1,initial:0,period:20}
+ const result=studySite(site),row=result.rows[0],metrics=row.metrics.counts['pot-a']
+ assert.equal(row.metrics.metric,'continuous')
+ assert.equal(metrics.metric,'continuous')
+ assert.ok(metrics.instant>=metrics.continuousVisitors)
+ assert.equal(metrics.total,metrics.continuousVisitors)
+ assert.ok(Number.isFinite(metrics.threshold))
 })
 test('升降展示使用父级台高计算时间化可视机会',()=>{
  const site=blindSite()

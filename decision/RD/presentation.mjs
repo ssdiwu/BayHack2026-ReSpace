@@ -19,14 +19,19 @@ export function validatePresentation(strategy={mode:'fixed'}){
  }
  if(mode==='pingpong'){
   if(!range(strategy.center,0,359)||!range(strategy.maxAngle,.1,180)||!range(strategy.period,1,3600)||!range(strategy.pause,0,3600))throw Error('往复停转需要中心角、摆幅、周期和停驻时长。')
-  return {mode,center:strategy.center,maxAngle:strategy.maxAngle,period:strategy.period,pause:strategy.pause}
+    return {mode,center:strategy.center,maxAngle:strategy.maxAngle,period:strategy.period,pause:strategy.pause,...(strategy.threshold===undefined?{}:{threshold:requireThreshold(strategy.threshold)})}
  }
  if(mode==='lift'){
   if(!range(strategy.low,.05,10)||!range(strategy.high,.05,10)||strategy.high<=strategy.low||!range(strategy.rise,.1,3600)||!range(strategy.dwell,0,3600)||!range(strategy.fall,.1,3600)||!range(strategy.wait,0,3600))throw Error('升降展示需要有效的低位、高位、升降时长和停留时长。')
-  return {mode,low:strategy.low,high:strategy.high,rise:strategy.rise,dwell:strategy.dwell,fall:strategy.fall,wait:strategy.wait}
+    return {mode,low:strategy.low,high:strategy.high,rise:strategy.rise,dwell:strategy.dwell,fall:strategy.fall,wait:strategy.wait,...(strategy.threshold===undefined?{}:{threshold:requireThreshold(strategy.threshold)})}
  }
  if(!Array.isArray(strategy.stops)||strategy.stops.length<1||strategy.stops.length>12||strategy.stops.some(stop=>!range(stop.angle,0,359)||!positive(stop.seconds))||!range(strategy.beam,1,180)||!range(strategy.intensity,0,100))throw Error('灯光联动需要至少一个停驻点、光束范围和强度。')
  return {mode,stops:strategy.stops.map(stop=>({angle:stop.angle,seconds:stop.seconds})),beam:strategy.beam,intensity:strategy.intensity,color:strategy.color||'#fff1d6'}
+}
+
+function requireThreshold(value){
+ if(!range(value,0.1,3600))throw Error('连续可视阈值必须在 0.1 至 3600 秒之间。')
+ return value
 }
 
 const mod=(value,base)=>((value%base)+base)%base

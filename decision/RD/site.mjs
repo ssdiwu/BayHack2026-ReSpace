@@ -26,19 +26,33 @@ export const fixtureKinds=new Set(['barrier','light',...supportKinds])
 export const faces=['正面','右面','背面','左面']
 export const goals=['主品可视最多','提高最弱款可视量','至少两件可视最多']
 export const isProduct=item=>!fixtureKinds.has(item.kind)
-export const blankSite=()=>({name:'',width:10,depth:7,shape:'rectangle',notch:{east:6,south:3},edges:Array.from({length:4},()=>({open:true,weight:1})),items:[],main:'',protect:'',goal:0,minimum:0,loss:0,eye:1.55,reach:3,angle:65})
+export const blankSite=()=>({name:'',width:10,depth:7,shape:'rectangle',notch:{east:6,south:3},edges:Array.from({length:4},()=>({open:true,weight:1})),items:[],main:'',protect:'',goal:0,minimum:0,loss:0,eye:1.55,reach:3,angle:65,visibilityMetric:'instant',visibilityThreshold:2})
 export const rounded=value=>Math.round(value*1e6)/1e6
 export const itemBy=(site,id)=>site.items.find(item=>item.id===id)
 export const productsOf=site=>site.items.filter(isProduct)
 export const effectiveFace=item=>(item.turn+item.face)%360
+const dynamicModes=new Set(['turn','pingpong','lift','light'])
+export function presentationMissing(item){
+ return dynamicModes.has(item.mode)&&(!item.presentation||item.presentation.mode!==item.mode)
+}
+export function normalizePresentation(item){
+ const p=item.presentation||{}
+ if(item.mode==='turn')return {mode:'turn',direction:Number(p.direction??1),initial:Number(p.initial??item.turn),period:Number(p.period??30)}
+ if(item.mode==='pingpong')return {mode:'pingpong',center:Number(p.center??item.turn),maxAngle:Number(p.maxAngle??45),period:Number(p.period??30),pause:Number(p.pause??2),...(p.threshold===undefined?{}:{threshold:Number(p.threshold)})}
+ if(item.mode==='lift')return {mode:'lift',low:Number(p.low??Math.max(.05,Math.min(item.alt??item.height*.7,item.height*.9))),high:Number(p.high??item.height),rise:Number(p.rise??4),dwell:Number(p.dwell??3),fall:Number(p.fall??2),wait:Number(p.wait??1),...(p.threshold===undefined?{}:{threshold:Number(p.threshold)})}
+ if(item.mode==='light')return {mode:'light',stops:Array.isArray(p.stops)&&p.stops.length?p.stops.map(stop=>({angle:Number(stop.angle),seconds:Number(stop.seconds)})):[{angle:Number(item.turn),seconds:3}],beam:Number(item.beam??p.beam??35),intensity:Number(item.intensity??p.intensity??70),color:item.color??p.color??'#fff1d6'}
+ return {mode:'fixed'}
+}
 export function presentationOf(item){
- if(item.presentation)return validatePresentation(item.mode==='light'?{...item.presentation,beam:item.beam??item.presentation.beam,intensity:item.intensity??item.presentation.intensity}:item.presentation)
+ if(item.presentation&&item.presentation.mode===item.mode)return validatePresentation(normalizePresentation(item))
+ // 老项目可能只有 mode，没有保存过动态参数。保持原有固定展示结果，
+ // 由编辑器的补录提示要求用户先保存完整策略，避免运行时静默猜测。
  if(item.mode==='pingpong')return validatePresentation({mode:'pingpong',center:item.turn,maxAngle:45,period:30,pause:2})
  if(item.mode==='lift'){
   const high=item.height,low=Math.min(item.alt??high*.7,high*.9)
   return validatePresentation({mode:'lift',low:Math.max(.05,low),high,rise:4,dwell:3,fall:2,wait:1})
  }
- if(item.mode==='light')return validatePresentation({mode:'light',stops:[{angle:item.turn,seconds:3}],beam:35,intensity:70,color:'#fff1d6'})
+ if(item.mode==='light')return validatePresentation(normalizePresentation(item))
  return validatePresentation({mode:'fixed'})
 }
 export const surface= (site,item)=>itemBy(site,item.parent)?.height??0
@@ -62,6 +76,11 @@ export function pointInSite(site,east,south){
 }
 export function areaInSite(site,area){
  return [[area.left,area.top],[area.right,area.top],[area.left,area.bottom],[area.right,area.bottom]].every(([east,south])=>pointInSite(site,east,south))
+}
+export function visibilityMetrics(samples,predicate,threshold){
+ if(!Array.isArray(samples)||!samples.length)return {instant:false,continuous:false,intervals:[]}
+ const instant=samples.some(predicate),intervals=samples.length<2?[]:continuousIntervals(samples,predicate,threshold)
+ return {instant,continuous:intervals.length>0,intervals}
 }
 const inside=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const integer=(value,max)=>Number.isInteger(value)&&inside(value,0,max)
@@ -102,7 +121,7 @@ export function validateSite(site,ready=false){
   if(hit)throw Error(`${item.name} 与 ${hit.name} 重叠，请改位置或选择承载展台。`)
   occupied.push({...area,parent:item.parent,name:item.name})
  }
- if(!integer(site.goal,2)||!integer(site.loss,1000)||!integer(site.minimum,1000)||!inside(site.eye,.5,2.5)||!inside(site.reach,.5,30)||!inside(site.angle,5,90))throw Error('请检查目标、底线、眼高、观察距离与角度。')
+ if(!integer(site.goal,2)||!integer(site.loss,1000)||!integer(site.minimum,1000)||!inside(site.eye,.5,2.5)||!inside(site.reach,.5,30)||!inside(site.angle,5,90)||!['instant','continuous'].includes(site.visibilityMetric??'instant')||!inside(site.visibilityThreshold??2,.1,3600))throw Error('请检查目标、底线、眼高、观察距离、可视口径和连续阈值。')
  const products=productsOf(site)
  if(site.main&&!products.some(item=>item.id===site.main)||site.protect&&site.protect!=='none'&&!products.some(item=>item.id===site.protect&&item.id!==site.main))throw Error('请重新选择有效的主品和保护对象。')
  if(ready&&(!site.main||!site.protect))throw Error('请明确选择主品及保护对象，可选不保护。')
@@ -162,20 +181,21 @@ function gridOf(site){
  const pitch=Math.max(.25,Math.max(site.width,site.depth)/80)
  const cols=Math.ceil(site.width/pitch),rows=Math.ceil(site.depth/pitch)
  const positions=Array.from({length:cols*rows},(_,index)=>[(index%cols+.5)*site.width/cols,(Math.floor(index/cols)+.5)*site.depth/rows])
- const edges=[0,1,2,3].map(side=>Array.from({length:side%2?rows:cols},(_,along)=>[along,along*cols+cols-1,(rows-1)*cols+along,along*cols][side]))
+ const edges=[0,1,2,3].map(side=>Array.from({length:side%2?rows:cols},(_,along)=>[along,along*cols+cols-1,(rows-1)*cols+along,along*cols][side]).filter(node=>pointInSite(site,...positions[node])))
  return {cols,rows,positions,edges}
 }
 function demand(site,grid){
  let seed=507
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  const pick=items=>items[Math.floor(random()*items.length)]
- const open=site.edges.map((edge,index)=>edge.open?index:-1).filter(side=>side>=0)
- const weights=site.edges.map(edge=>edge.open?edge.weight:0),sum=weights.reduce((left,right)=>left+right)
+ const open=site.edges.map((edge,index)=>edge.open&&grid.edges[index].length?index:-1).filter(side=>side>=0)
+ const weights=site.edges.map((edge,index)=>edge.open&&grid.edges[index].length?edge.weight:0),sum=weights.reduce((left,right)=>left+right)
  return Array.from({length:1000},(_,index)=>{
+  if(!sum)return {id:index+1,from:-1,to:-1,source:null,dest:null,invalid:'no-valid-entry'}
   let ticket=random()*sum
-  const from=weights.findIndex(weight=>(ticket-=weight)<0),to=pick(open)
-  const source=pick(grid.edges[from]),dest=pick(grid.edges[to].filter(node=>node!==source))
-  return {id:index+1,from,to,source,dest}
+  const from=weights.findIndex(weight=>(ticket-=weight)<0),to=pick(open),source=pick(grid.edges[from]),alternatives=grid.edges[to].filter(node=>node!==source),dest=pick(alternatives.length?alternatives:grid.edges[to])
+  if(!Number.isInteger(source)||!Number.isInteger(dest))return {id:index+1,from,to,source:null,dest:null,invalid:'no-valid-endpoint'}
+  return {id:index+1,from,to,source,dest,invalid:null}
  })
 }
 function routeField(site,grid,batch){
@@ -204,8 +224,8 @@ function routeField(site,grid,batch){
   trees.set(dest,parent)
   return parent
  }
- const routes=batch.map(({source,dest})=>{
-  if(blocked[source]||blocked[dest])return []
+ const routes=batch.map(({source,dest,invalid})=>{
+  if(invalid||!Number.isInteger(source)||!Number.isInteger(dest)||blocked[source]||blocked[dest])return []
   const parent=tree(dest)
   if(parent[source]<0)return []
   const path=[source]
@@ -257,38 +277,37 @@ function observerAt(site,product,time){
 }
 function evaluate(site,grid,batch,routes){
  const counts={},products=productsOf(site),seen=new Uint16Array(batch.length)
+ const metric=site.visibilityMetric??'instant',threshold=site.visibilityThreshold??2
  for(const item of products){
-  const dynamic=presentationOf(item),timeDriven=['turn','pingpong','lift','light'].includes(dynamic.mode)
+  const dynamic=presentationOf(item)
   const observe=observer(site,item)
-  const field=Uint8Array.from(grid.positions,position=>Number(observe(position)==='可视'))
   const hits=new Int32Array(batch.length).fill(-1),bySide=[0,0,0,0]
-  let total=0,continuous=0,lit=0
+  let total=0,instant=0,continuousVisitors=0,continuous=0,lit=0
   routes.forEach((path,index)=>{
-   if(!timeDriven){
-    const node=path.find(node=>field[node])
-    if(node===undefined)return
-    total++;hits[index]=node;seen[index]++;bySide[batch[index].from]++
-    return
-   }
    const samples=path.map((node,offset)=>{
     const time=offset*.5,light=dynamic.mode==='light'?lightAt(dynamic,time):null
     const angle=light?Math.abs((((light.angle-effectiveFace(item)+180)%360)+360)%360-180):0
     return {node,time,visible:observerAt(site,item,time)(grid.positions[node])==='可视'&&(!light||angle<=light.beam/2)}
    })
-   const intervals=continuousIntervals(samples,sample=>sample.visible,item.presentation?.threshold??2)
-   if(!intervals.length)return
-   const first=samples.find(sample=>sample.time===intervals[0][0])||samples.find(sample=>sample.visible)
-   total++;continuous+=intervals.length;hits[index]=first?.node??-1;seen[index]++;bySide[batch[index].from]++
+   const visibility=visibilityMetrics(samples,sample=>sample.visible,item.presentation?.threshold??threshold)
+   if(visibility.instant)instant++
+   if(visibility.continuous){continuousVisitors++;continuous+=visibility.intervals.length}
+   const chosen=metric==='continuous'?visibility.continuous:visibility.instant
+   if(!chosen)return
+   const first=metric==='continuous'?samples.find(sample=>sample.time===visibility.intervals[0][0]):samples.find(sample=>sample.visible)
+   total++;hits[index]=first?.node??-1;seen[index]++;bySide[batch[index].from]++
   })
-  if(dynamic.mode==='light')lit=total
-  counts[item.id]={hits,total,bySide,continuous,lit}
+  if(dynamic.mode==='light')lit=instant
+  counts[item.id]={hits,total,instant,continuousVisitors,bySide,continuous,lit,metric,threshold}
  }
- return {counts,two:seen.filter(value=>value>=2).length,weak:Math.min(...products.map(item=>counts[item.id].total)),fail:routes.filter(route=>!route.length).length}
+ const invalid=batch.filter(trip=>trip.invalid).length,fail=routes.filter((route,index)=>!batch[index].invalid&&!route.length).length
+ return {counts,two:seen.filter(value=>value>=2).length,weak:Math.min(...products.map(item=>counts[item.id].total)),fail,invalid,valid:batch.length-invalid,metric,threshold}
 }
 const signature=site=>JSON.stringify(site.items.filter(item=>!item.parent).map(item=>footprint(site,item)))
 export function studySite(site){
  validateSite(site,true)
  const grid=gridOf(site),batch=demand(site,grid),rows=[],rejected=[]
+ if(!site.edges.some((edge,index)=>edge.open&&edge.weight>0&&grid.edges[index].length))throw Error('当前场地没有位于场地内的有效开放入场边。')
  const initial=signature(site),originalRoutes=routeField(site,grid,batch)
  function evaluateRow(config,label){
   const routes=signature(config)===initial?originalRoutes:routeField(config,grid,batch)
@@ -300,7 +319,8 @@ export function studySite(site){
    const lost=base.counts[site.protect].total-metrics.counts[site.protect].total
    if(lost>site.loss)issues.push(`保护对象净减 ${lost} 次，超过 ${site.loss} 次`)
   }
-  if(metrics.fail>base.fail||metrics.fail===batch.length)issues.push(`未通行 ${metrics.fail} 次，原案 ${base.fail} 次`)
+  if(metrics.fail>base.fail||metrics.fail===metrics.valid)issues.push(`合法端点未通行 ${metrics.fail} 次，原案 ${base.fail} 次`)
+  if(metrics.invalid)issues.push(`无效端点 ${metrics.invalid} 次，未计入走不通分母`)
   rows.push({config,label,metrics,issues,routes})
  }
  evaluateRow(site,'保留原案')
