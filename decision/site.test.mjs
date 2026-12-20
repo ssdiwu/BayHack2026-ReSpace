@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint,pointInSite} from './RD/site.mjs'
+import {blankSite,studySite,validateSite,revise,applyProjectDraft,comparison,productsOf,footprint,pointInSite,selectionData} from './RD/site.mjs'
 import {siteHandoff,siteHandoffHtml} from './RD/site-handoff.mjs'
 import {ceramicCase} from './RD/tile-case.mjs'
 
@@ -223,4 +223,12 @@ test('灯具作为场景物料保留目标点与时间参数',()=>{
  assert.equal(site.items.find(item=>item.id==='light-a').targetEast,5)
  const report=siteHandoff(site,studySite(site),'SITE-LIGHT-1')
  assert.match(report,/目标距西\/北 5\.00 \/ 2\.00 m/)
+})
+test('选中物料卡片复用真实尺寸、承载和四边距数据',()=>{
+ const site=blindSite(),selected=selectionData(site,'pot-a')
+ assert.equal(selected.item.name,'蓝壶')
+ assert.equal(selected.strategy,'单向旋转 / 四向对照')
+ assert.equal(selected.parent.name,'杉木台')
+ assert.deepEqual(selected.area.margins,[1.775,6.675,3.775,1.675])
+ assert.equal(selectionData(site,'missing'),null)
 })

@@ -48,6 +48,11 @@ export function footprint(site,item){
  const top=rounded(item.south-depth/2),bottom=rounded(item.south+depth/2)
  return {width,depth,left,right,top,bottom,margins:[top,rounded(site.width-right),rounded(site.depth-bottom),left]}
 }
+export function selectionData(site,id){
+ const item=itemBy(site,id)
+ if(!item)return null
+ return {item,area:footprint(site,item),parent:itemBy(site,item.parent),strategy:strategies[item.mode]||item.mode}
+}
 export function pointInSite(site,east,south){
  if(!inside(east,0,site.width)||!inside(south,0,site.depth))return false
  const shape=site.shape||'rectangle',notch=site.notch
