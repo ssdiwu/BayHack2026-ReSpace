@@ -47,6 +47,10 @@
 #blankStage.dragging #blankSpace{cursor:grabbing}
 #blankStage .layers{top:20px;right:20px}
 #blankStage .blankTransport{bottom:18px;left:20px;right:20px}
+#blankStage .timelineEvents{position:absolute;left:96px;right:205px;top:-8px;height:8px;pointer-events:none}
+#blankStage .timelineEvents i{position:absolute;top:0;width:2px;height:8px;background:#efc36c;box-shadow:0 0 7px #efc36c88}
+#blankStage .timelineEvents b{position:absolute;left:5px;bottom:10px;white-space:nowrap;color:#dbece5;font-size:10px;font-style:normal;font-weight:500;opacity:.8}
+#blankStage .blankTransport #blankTimelineState{font-size:12px;color:#61d9b0;min-width:120px;white-space:nowrap}
 #blankTimelineNote{font-size:13px;color:var(--dim);white-space:nowrap}
 #blankStage .sceneLegend{position:absolute;z-index:4;left:20px;bottom:82px;padding:7px 10px;border:1px solid #35594f;border-radius:7px;background:#102521d9;color:#b8d3c9;font-size:11px;box-shadow:0 8px 20px #0005}
 #blankStage .selectionCard{position:absolute;z-index:5;right:20px;top:84px;width:230px;padding:12px 13px;border:1px solid #4e8d78;border-radius:10px;background:#0d2521e8;color:#d9eee7;box-shadow:0 12px 28px #0007;backdrop-filter:blur(10px);font-size:12px;line-height:1.45}

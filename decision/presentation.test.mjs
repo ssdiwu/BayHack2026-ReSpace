@@ -41,6 +41,12 @@ test('灯光联动返回当前停驻点和停驻进度',()=>{
  assert.equal(lightAt(strategy,2.5).angle,190)
  assert.ok(Math.abs(lightAt(strategy,2.5).progress-1/6)<1e-9)
 })
+test('统一时钟同时给出旋转、升降和灯光状态',()=>{
+ const turn={mode:'turn',direction:1,initial:0,period:30},lift={mode:'lift',low:.6,high:1.8,rise:4,dwell:3,fall:2,wait:1},light={mode:'light',stops:[{angle:15,seconds:2},{angle:195,seconds:3}],beam:30,intensity:70}
+ assert.equal(angleAt(turn,15),180)
+ assert.equal(heightAt(lift,10),.6)
+ assert.equal(lightAt(light,15).angle,15)
+})
 
 test('连续展示只采纳达到阈值的连续区间',()=>{
  const samples=[0,1,2,3,4,5,6].map(time=>({time,visible:[true,true,true,false,true,true,true][time]}))
