@@ -1,5 +1,5 @@
 <section id="hub">
- <header><div class="brand">ReSpace 易场</div><div class="project">AI 商业空间体验仿真与陈列决策平台</div><nav>本机工作区</nav></header>
+ <header><div class="brand">ReSpace 易场</div><div class="project">AI 会展布展仿真与陈列决策平台</div><nav>本机工作区</nav></header>
  <div class="hubBody">
   <div class="label">选择项目 / 示例</div>
   <h1>在进场前，先试一遍。</h1>
@@ -10,13 +10,13 @@
    <button id="openTea"><img id="teaCover" alt=""><span>02　工艺器物　/　茶器巡展</span><strong>山月集　↗</strong><small>隔屏挡住了视线。展台需要再高一点吗？</small></button>
    <button id="openTile"><div class="tileCover"><span>96㎡</span><i></i><b>岩板展陈</b></div><span>03　佛山　/　建筑陶瓷展位</span><strong>高端岩板案例　↗</strong><small>案例结构已接入。真实模型、品牌素材和现场数据待复核。</small></button>
   </div>
-  <p>选展示重点，比较摆位与可视机会，确认后交付现场试摆单。两个项目分别保留本页进度。</p>
+  <p>易场首期服务会展、产品发布会和跨城巡展，帮助团队在进场前比较展位、客流、展示策略、灯光和执行变化，确认后交付现场试摆单。两个项目分别保留本页进度。</p>
   <p class="muted">本地规则仿真 · 仅明基选址支持可选的本机 Pi 助手 · 无真人采集</p>
  </div>
 </section>
 <div id="teaApp" class="preparing">
  <header><button class="brand" id="teaBack">‹ 项目</button><div class="project">山月集 <span>/</span> 茶器巡展</div>
- <nav><button id="teaEdit">展品与场地</button><button id="teaMap">移动测距</button><button id="teaReset">复位</button></nav></header>
+ <nav><button id="teaAssistant" class="piOpen">Agent 试排</button><button id="teaEdit">展品与场地</button><button id="teaMap">移动测距</button><button id="teaReset">复位</button></nav></header>
  <main>
   <section id="teaStage" aria-label="茶器巡展三维场景">
    <canvas id="teaSpace" aria-label="三维器物、展台与客流"></canvas>
@@ -29,6 +29,7 @@
   <aside><div id="teaPanel"></div><p id="teaMessage" role="status"></p></aside>
  </main>
  <dialog id="teaDialog" aria-labelledby="teaHeading"><div class="bar"><h2 id="teaHeading"></h2><button id="teaClose">关闭</button></div><div id="teaBody"></div></dialog>
+ <dialog id="teaAgentDialog" class="piDialog" aria-labelledby="teaAgentTitle"><div class="piHead"><div><div class="label">Agent 布展助手 · 茶器巡展</div><h2 id="teaAgentTitle">围绕茶器主品试一轮</h2></div><div class="piHeadBtns"><button type="button" id="teaAgentRetry">重试</button><button type="button" id="teaAgentStop" disabled>取消</button><button type="button" id="teaAgentClose">返回主工作台</button></div></div><div class="piBody"><section class="piView" aria-label="茶器 Agent 候选预览"><canvas id="teaAgentSpace" aria-label="茶器 Agent 候选三维预览"></canvas><div id="teaAgentTabs" class="candidateTabs" role="group" aria-label="茶器候选"></div><div class="piTimeline"><button type="button" id="teaAgentPlay">播放</button><input type="range" id="teaAgentTime" min="0" max="60" step=".1" value="0" aria-label="茶器候选时间轴"><output id="teaAgentClock">0.0 s</output><span id="teaAgentTimelineState">候选统一时间</span></div><p id="teaAgentCanvasNote" class="piCanvasNote">茶器候选只在副本中预览</p></section><section class="piChat" aria-label="与茶器 Agent 讨论"><div id="teaAgentSummary" class="piProjectSummary">当前茶器项目版本读取中…</div><div id="teaAgentLog" class="piLog"></div><div id="teaAgentResult" class="piResult" aria-live="polite"></div><div id="teaAgentPlaces" class="piPlaces"></div><div class="piExamples"><button type="button" data-tea-prompt="把主品台高改为标准台 0.84 米，再比较可视机会">标准台 0.84 m</button><button type="button" data-tea-prompt="把主品移到北中并朝东，重新计算茶器可视机会">北中朝东</button></div><form id="teaAgentForm"><label for="teaAgentQuestion">你希望 Agent 试哪一个变化？</label><textarea id="teaAgentQuestion" rows="3" maxlength="300" required placeholder="例如：把主品台高改为标准台 0.84 米，再比较可视机会"></textarea><label for="teaAgentModel">本机模型</label><select id="teaAgentModel"><option value="magpie:group/glm-auto">喜鹊 · GLM 自动</option><option value="magpie:grok/grok-4.7@500k">喜鹊 · Grok 4.7</option><option value="magpie:grok/grok-4.7-build-fast@500k">喜鹊 · Grok 4.7 Fast</option></select><button type="submit" id="teaAgentSend" class="primary" disabled>交给 Agent 试排</button></form><p id="teaAgentStatus" class="muted" role="status"></p><div class="acts"><button id="teaAgentCarry" class="primary" type="button" disabled>带入主工作台，重新计算后确认 →</button></div><details open><summary>查看实际模型调用与工具记录</summary><pre id="teaAgentEvidence" tabindex="0"></pre></details><p class="muted">茶器 Agent 只在副本中修改主品展示点、朝向和台高，候选由茶器本地规则引擎复算。</p></section></div></dialog>
 </div>
 <div id="blankApp" class="preparing">
  <header><button class="brand" id="blankBack">‹ 项目</button><div class="project" id="blankProjectLabel">新建空白场地 <span>/</span> 用户自建项目</div><div id="blankWorkbenchStatus" class="workbenchStatus" aria-live="polite"><b>草案</b><span>未计算</span></div><nav><button id="blankAssistant" class="piOpen">Agent 试排</button><button id="blankSave">保存原案</button><button id="blankLoad">读取原案</button><button id="blankReset">清空</button></nav></header>

@@ -2,6 +2,7 @@ import {galleryStage} from './ceramics.mjs'
 import {initialGallery,galleryItems,galleryHeights,galleryEye,galleryGoals,gallerySlotNames,gallerySlots,gallerySizes,validateGallery,runGallery,rankGallery,witness} from './gallery.mjs'
 import {galleryDocument,galleryEvidence,measures,titleOf} from './gallery-report.mjs'
 import {cardinal,facing} from './placement.mjs'
+import {galleryVersion} from '../assistant/gallery.mjs'
 
 const get=id=>document.getElementById(id)
 const fmt=value=>value.toFixed(2)
@@ -258,5 +259,5 @@ export function installProjects(rd){
  state.view='hall'
  open(hub)
  display.classList.remove('preparing');tea.classList.remove('preparing')
- return {open}
+ return {open,readGallery(){return {setup:structuredClone(setup),version:galleryVersion(setup)}},adoptGallery(next){change(structuredClone(next));message('茶器 Agent 候选已带入主工作台，请重新试排后确认。')}}
 }

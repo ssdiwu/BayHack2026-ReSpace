@@ -5,6 +5,7 @@ import {dirname,join} from 'node:path'
 import {ask,available} from './pi.mjs'
 import {askMagpie,listMagpieModels} from './magpie.mjs'
 import {askBlankMagpie,blankVersion} from './blank.mjs'
+import {askGalleryMagpie,galleryVersion} from './gallery.mjs'
 import {projectVersion} from '../RD/planner.mjs'
 
 const host='127.0.0.1',port=Number(process.env.RESPACE_PORT||18770)
@@ -62,6 +63,17 @@ const server=createServer(async(request,response)=>{
    response.on('close',()=>{if(!response.writableEnded)controller.abort()})
    try{return reply(response,200,await askBlankMagpie({...body,modelId:body.modelId?.startsWith('magpie:')?body.modelId.slice('magpie:'.length):body.modelId},controller.signal))}
    finally{clearTimeout(timeout)}
+  }
+  if(request.method==='POST'&&request.url==='/api/assistant/ask-gallery'){
+   const origin=request.headers.origin
+   if(origin&&!['http://127.0.0.1:'+port,'http://localhost:'+port].includes(origin))return reply(response,403,{error:'仅接受本机工作台发起的请求。'})
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type']||''))return reply(response,415,{error:'请提交 JSON。'})
+   let size=0,pieces=[]
+   for await(const chunk of request){size+=chunk.length;if(size>80000){request.destroy();return}pieces.push(chunk)}
+   const body=JSON.parse(Buffer.concat(pieces).toString('utf8'))
+   if(!body||Object.keys(body).some(key=>!['version','project','question','modelId'].includes(key))||!body.project||body.version!==galleryVersion(body.project))return reply(response,422,{error:'茶器项目版本不一致，请重试或手动试排。'})
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),65000);response.on('close',()=>{if(!response.writableEnded)controller.abort()})
+   try{return reply(response,200,await askGalleryMagpie({...body,modelId:body.modelId?.startsWith('magpie:')?body.modelId.slice('magpie:'.length):body.modelId},controller.signal))}finally{clearTimeout(timeout)}
   }
   if(request.method==='GET'&&(request.url==='/'||request.url==='/index.html'))return reply(response,200,(await readFile(file)).toString('utf8'))
   return reply(response,404,{error:'这里没有对外接口或可下载的其他文件。'})
