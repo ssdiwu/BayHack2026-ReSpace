@@ -26,6 +26,10 @@ test('U1 自定义场地、物料和朝向进入真实候选',()=>{
  const view=comparison(result,result.best)
  assert.ok(view.witness.visit>0)
  assert.notDeepEqual(view.witness.observations[0],view.witness.observations[1])
+ assert.ok(Number.isFinite(view.witness.time))
+ assert.ok(view.witness.states.before&&view.witness.states.after)
+ assert.ok(Number.isFinite(view.witness.threshold))
+ assert.ok(view.witness.reasons.before&&view.witness.reasons.after)
 })
 test('自定义项目修改尺寸、保护对象和目标后重新计算',()=>{
  const site=blindSite(),base=studySite(site)
@@ -152,6 +156,14 @@ test('已锁定物件不能改字段，已锁定展品阻止承载展具移动�
   assert.throws(()=>applyProjectDraft(locked,draft),/蓝壶 已锁定/)
  }
 })
+test('锁定物料的克隆策略按规范化值比较，原样保存不误拒绝',()=>{
+ const site=blindSite(),locked=structuredClone(site)
+ locked.items[1].locked=true
+ const cloned=structuredClone(locked)
+ assert.doesNotThrow(()=>applyProjectDraft(locked,cloned))
+ const changed=structuredClone(locked);changed.items[1].presentation={mode:'turn',direction:-1,initial:30,period:60}
+ assert.throws(()=>applyProjectDraft(locked,changed),/蓝壶 已锁定/)
+})
 test('承载展具移动或转向同步带动未锁定展品',()=>{
  const site=blindSite(),moved=structuredClone(site)
  moved.items[0].east+=.5
@@ -184,6 +196,25 @@ test('佛山建筑陶瓷案例进入同一场地仿真工作流',()=>{
  assert.match(site.caseNote,/真实瓷砖模型、品牌素材和现场数据待复核/)
  assert.ok(result.rows.length>=1)
  assert.ok(result.rows[0].metrics.counts[site.main].total>=0)
+})
+test('缺少主品或保护对象时不自动代选',()=>{
+ const site=blindSite()
+ site.main=''
+ assert.throws(()=>validateSite(site,true),/明确选择主品及保护对象/)
+ site.main='pot-a';site.protect=''
+ assert.throws(()=>validateSite(site,true),/明确选择主品及保护对象/)
+ site.protect='none'
+ assert.doesNotThrow(()=>validateSite(site,true))
+})
+test('矩形占地跨过 L 或 U 缺口时完整相交检查会拒绝',()=>{
+ const site=blindSite();site.width=10;site.depth=7;site.shape='U';site.notch={east:2,south:2.2}
+ site.items[0].east=1.2;site.items[1].east=1.2
+ const crossing=structuredClone(site);crossing.items[2]={...crossing.items[2],east:5,south:1.2,width:8.5,depth:.8}
+ assert.throws(()=>validateSite(crossing,true),/青屏 超出场地/)
+ const l=structuredClone(site);l.shape='L';l.notch={east:6,south:3};l.items[2]={...l.items[2],east:8,south:1.2,width:3.5,depth:.8}
+ assert.throws(()=>validateSite(l,true),/青屏 超出场地/)
+ const touching=structuredClone(site);touching.items[2]={...touching.items[2],east:5,south:2.6,width:1.8,depth:.8}
+ assert.doesNotThrow(()=>validateSite(touching,true))
 })
 test('往复展示进入时间采样并与固定对照比较',()=>{
  const site=blindSite()

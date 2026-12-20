@@ -75,7 +75,9 @@ export function pointInSite(site,east,south){
  return true
 }
 export function areaInSite(site,area){
- return [[area.left,area.top],[area.right,area.top],[area.left,area.bottom],[area.right,area.bottom]].every(([east,south])=>pointInSite(site,east,south))
+ if(![[area.left,area.top],[area.right,area.top],[area.left,area.bottom],[area.right,area.bottom]].every(([east,south])=>pointInSite(site,east,south)))return false
+ const notch=site.notch,forbidden=site.shape==='L'&&notch?[{left:notch.east,right:site.width,top:0,bottom:notch.south}]:site.shape==='U'&&notch?[{left:notch.east,right:site.width-notch.east,top:0,bottom:notch.south}]:[]
+ return !forbidden.some(zone=>area.left<zone.right&&area.right>zone.left&&area.top<zone.bottom&&area.bottom>zone.top)
 }
 export function visibilityMetrics(samples,predicate,threshold){
  if(!Array.isArray(samples)||!samples.length)return {instant:false,continuous:false,intervals:[]}
@@ -152,11 +154,13 @@ export function revise(site,id,change){
 }
 export function applyProjectDraft(original,proposed){
  const next=new Map(proposed.items.map(item=>[item.id,item]))
+ const comparable=item=>{const {locked,presentation,...rest}=item;return {...rest,presentation:presentation?normalizePresentation(item):null}}
+ const sameItem=(left,right)=>JSON.stringify(comparable(left))===JSON.stringify(comparable(right))
  for(const item of original.items){
   if(!next.has(item.id)&&original.items.some(other=>other.parent===item.id&&next.has(other.id)))throw Error(`还有展品放在 ${item.name} 上，请先移开或删除关联展品。`)
   const candidate=next.get(item.id)
   if(!candidate)continue
-  if(item.locked&&Object.keys(item).some(key=>key!=='locked'&&candidate[key]!==item[key]))throw Error(`${item.name} 已锁定，不能修改尺寸、位置、朝向或展示方式。`)
+  if(item.locked&&!sameItem(item,candidate))throw Error(`${item.name} 已锁定，不能修改尺寸、位置、朝向或展示方式。`)
  }
  for(const parent of original.items.filter(item=>item.kind==='table')){
   const updated=next.get(parent.id)
@@ -275,6 +279,13 @@ function observerAt(site,product,time){
  const dynamic=dynamicSite(site,product,time),active=itemBy(dynamic,product.id)||product
  return observer(dynamic,active)
 }
+function presentationState(item,time){
+ const strategy=presentationOf(item)
+ if(strategy.mode==='turn'||strategy.mode==='pingpong')return {mode:strategy.mode,angle:angleAt(strategy,time)}
+ if(strategy.mode==='lift')return {mode:strategy.mode,height:heightAt(strategy,time)}
+ if(strategy.mode==='light')return {mode:strategy.mode,light:lightAt(strategy,time)}
+ return {mode:'fixed',angle:item.turn,height:item.height}
+}
 function evaluate(site,grid,batch,routes){
  const counts={},products=productsOf(site),seen=new Uint16Array(batch.length)
  const metric=site.visibilityMetric??'instant',threshold=site.visibilityThreshold??2
@@ -282,6 +293,7 @@ function evaluate(site,grid,batch,routes){
   const dynamic=presentationOf(item)
   const observe=observer(site,item)
   const hits=new Int32Array(batch.length).fill(-1),bySide=[0,0,0,0]
+  const witnesses=Array.from({length:batch.length},()=>null)
   let total=0,instant=0,continuousVisitors=0,continuous=0,lit=0
   routes.forEach((path,index)=>{
    const samples=path.map((node,offset)=>{
@@ -289,16 +301,19 @@ function evaluate(site,grid,batch,routes){
     const angle=light?Math.abs((((light.angle-effectiveFace(item)+180)%360)+360)%360-180):0
     return {node,time,visible:observerAt(site,item,time)(grid.positions[node])==='可视'&&(!light||angle<=light.beam/2)}
    })
-   const visibility=visibilityMetrics(samples,sample=>sample.visible,item.presentation?.threshold??threshold)
+   const itemThreshold=item.presentation?.threshold??threshold
+   const visibility=visibilityMetrics(samples,sample=>sample.visible,itemThreshold)
    if(visibility.instant)instant++
    if(visibility.continuous){continuousVisitors++;continuous+=visibility.intervals.length}
    const chosen=metric==='continuous'?visibility.continuous:visibility.instant
+   const firstVisible=samples.find(sample=>sample.visible),first=metric==='continuous'&&visibility.intervals.length?samples.find(sample=>sample.time===visibility.intervals[0][0]):firstVisible
+   const interval=visibility.intervals[0]??null
+   witnesses[index]={visit:batch[index].id,position:first?.node===undefined?null:grid.positions[first.node],time:first?.time??null,state:first?presentationState(item,first.time):presentationState(item,0),interval,threshold:itemThreshold,reason:chosen?'达标':path.length===0?'未通行':metric==='continuous'&&visibility.instant?'瞬时可视但未达到连续阈值':'未出现可视机会'}
    if(!chosen)return
-   const first=metric==='continuous'?samples.find(sample=>sample.time===visibility.intervals[0][0]):samples.find(sample=>sample.visible)
    total++;hits[index]=first?.node??-1;seen[index]++;bySide[batch[index].from]++
   })
   if(dynamic.mode==='light')lit=instant
-  counts[item.id]={hits,total,instant,continuousVisitors,bySide,continuous,lit,metric,threshold}
+  counts[item.id]={hits,witnesses,total,instant,continuousVisitors,bySide,continuous,lit,metric,threshold}
  }
  const invalid=batch.filter(trip=>trip.invalid).length,fail=routes.filter((route,index)=>!batch[index].invalid&&!route.length).length
  return {counts,two:seen.filter(value=>value>=2).length,weak:Math.min(...products.map(item=>counts[item.id].total)),fail,invalid,valid:batch.length-invalid,metric,threshold}
@@ -374,10 +389,10 @@ export function comparison(result,index){
  if(visit>=0){
   const node=Math.max(changed.before.hits[visit],changed.after.hits[visit]),position=grid.positions[node]
   const candidateItem=itemBy(candidate.config,changed.item.id)
-  const observations=[observer(site,changed.item)(position),observer(candidate.config,candidateItem)(position)]
+  const beforeWitness=base.metrics.counts[changed.item.id].witnesses?.[visit],afterWitness=candidate.metrics.counts[changed.item.id].witnesses?.[visit],observations=[observer(site,changed.item)(position),observer(candidate.config,candidateItem)(position)]
   const from=changed.after.hits[visit]>=0?candidate.config:site
   const path=routeField(from,grid,[batch[visit]])[0].map(cell=>grid.positions[cell])
-  witness={visit:visit+1,position,observations,path,item:changed.item,point:aim(from,itemBy(from,changed.item.id)).point,source:from===site?'原案':'预览'}
+  witness={visit:visit+1,position,observations,path,item:changed.item,point:aim(from,itemBy(from,changed.item.id)).point,source:from===site?'原案':'预览',time:afterWitness?.time??beforeWitness?.time??null,threshold:afterWitness?.threshold??beforeWitness?.threshold??null,states:{before:beforeWitness?.state??null,after:afterWitness?.state??null},intervals:{before:beforeWitness?.interval??null,after:afterWitness?.interval??null},reasons:{before:beforeWitness?.reason??'无记录',after:afterWitness?.reason??'无记录'}}
  }
  return {items,focus,witness}
 }
